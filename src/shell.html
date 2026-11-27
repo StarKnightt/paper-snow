@@ -73,18 +73,22 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .in #xh,.sled #xh{display:none!important}
 #lock{position:absolute;left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px);opacity:0;transition:opacity .6s;filter:drop-shadow(0 2px 0 rgba(125,137,184,.7)) drop-shadow(0 6px 10px rgba(50,60,110,.22));transform:rotate(-.6deg)}
 #lock .cut{padding:6px 13px 7px;font-size:13px}
+.locked #lock .cut:before{content:'Esc to release the mouse'}
+.locked #lock .cut{font-size:0}
+.locked #lock .cut:before{font-size:13px}
 .lh #lock{opacity:.95}
 #fade{position:fixed;inset:0;background:var(--paper) var(--tex);opacity:0;pointer-events:none}
 #joy{display:none;position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:rgba(247,242,232,.32);box-shadow:inset 0 0 0 2px rgba(247,242,232,.75)}
 #joy i{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:var(--paper);box-shadow:0 3px 8px rgba(50,60,110,.35)}
-#card{position:absolute;inset:0;display:grid;place-items:end center;padding-bottom:calc(env(safe-area-inset-bottom) + 5vh);opacity:0;pointer-events:none;transition:opacity 1.6s}
-.card #card{opacity:1}
+#card{position:absolute;inset:0;display:grid;place-items:end center;padding-bottom:calc(env(safe-area-inset-bottom) + 5vh);opacity:0;visibility:hidden;pointer-events:none;transition:opacity 1.6s}
+.card #card{opacity:1;visibility:visible}
+#ui #card button{pointer-events:none}
+#ui.x .card #card button,.card #ui #card button{pointer-events:auto}
 @media (min-aspect-ratio:1/1){#card{place-items:end start;padding-left:calc(env(safe-area-inset-left) + 4vw)}}
 #card .cut{padding:22px 34px 22px;text-align:center;max-width:min(86vw,470px);transform:rotate(-.8deg)}
 #card p{margin:2px 0;font-size:clamp(15px,3.8vw,18px)}
 #card .gm{font-size:clamp(22px,5.4vw,30px);margin:6px 0 0;color:var(--ink)}
 .row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
-.card #card button{pointer-events:auto}
 #card button{padding:10px 20px 11px;border-radius:4px 7px 5px 8px;background:#e9e1d2;font-size:clamp(15px,3.8vw,17px)}
 #card #keep{background:var(--red);color:#fff;box-shadow:0 3px 0 #8a2c2a}
 #card #again{box-shadow:0 3px 0 #c5bba8}

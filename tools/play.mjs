@@ -88,6 +88,8 @@ await tapAt(SIZE[0] / 2, SIZE[1] * 0.5);
 await wait(500);
 let s = await state();
 await check(s.stage == 'play', 'first tap/click starts the game');
+// the end card is hidden during play, and nothing on it may be tappable (it once swallowed taps meant for the action button)
+await check(await page.evaluate(() => { const b = document.querySelector('#again').getBoundingClientRect(), el = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return el && el.id == 'c'; }), 'the hidden end card cannot be tapped by accident');
 await page.evaluate((v) => { window.__ps.G.ts = v; }, speed);
 await wait(1800 / speed + 600);
 await snap('start');
@@ -142,7 +144,7 @@ if (phone) {
 } else {
   await page.mouse.down({ button: 'right' }); await wait(300);
   before = (await state()).aim;
-  await page.mouse.move(900, 300, { steps: 10 }); await wait(300);        // locked: this turns the view, and the arc follows the crosshair
+  await page.mouse.move(900, 300, { steps: 10 }); await wait(1300);       // locked: this turns the view, and the arc follows the crosshair (let the aim camera settle)
   after = (await state()).aim;
   await snap('aiming');
   await page.mouse.up({ button: 'right' });
@@ -203,7 +205,7 @@ await snap('inside');
 await walkTo(-2.3, 299.5, 0, (q) => q.items[3].st > 0, 15000);
 await check(await got(3), 'took the hat from its peg');
 await snap('hat');
-await walkTo(1.9, 302.9, 0, (q) => !q.in, 15000);
+await walkTo(3.6, 301.3, 0, (q) => !q.in, 15000);          // the door is in the right-hand wall
 await wait(900);
 s = await state();
 await check(!s.in && Math.hypot(s.x - H1.d[0], s.z - H1.d[1]) < 2, 'walking out of the same door puts you back on the porch');

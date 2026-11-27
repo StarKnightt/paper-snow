@@ -107,8 +107,8 @@ export function makeActors(GL) {
     g.poly([[-0.2, 0.24, 0.5], [0.2, 0.24, 0.5], [0.2, 0.21, 0.5], [-0.2, 0.21, 0.5]], 0xf1e6cf, 0);
   });
   // ---- aiming: beads along the arc of the throw, and a paper ring where it will land
-  MS.dot = mk(55, (g) => g.ball(1, 0xd8473f, 0, 0.12), 0);
-  MS.ring = mk(56, (g) => { g.tube(0.47, 0.34, 0, 0, 16, 0xd8473f, 1, 0, -1).tube(0.09, 0, 0.004, 0.004, 8, 0xd8473f); g.tube(0.34, 0.24, 0.002, 0.002, 16, 0xf6efe0); }, 0.01);
+  MS.dot = mk(55, (g) => { g.em = 1; g.ball(1, 0xd8473f, 1, 0.08); }, 0);
+  MS.ring = mk(56, (g) => { g.em = 1; g.tube(0.5, 0.33, 0, 0, 18, 0xd8473f, 1, 0, -1).tube(0.1, 0, 0.004, 0.004, 8, 0xd8473f); g.tube(0.33, 0.2, 0.002, 0.002, 18, 0xf6efe0); }, 0.01);
   // ---- a flame for the fireplace
   MS.flame = mk(57, (g) => { g.em = 1; g.cc = 0xffe9a0; g.poly([[-0.11, 0, 0], [0.11, 0, 0], [0.14, 0.12, 0], [0.06, 0.3, 0], [0, 0.44, 0], [-0.07, 0.27, 0], [-0.14, 0.1, 0]], 0xf07a1c, 0); }, 0);
   // ---- instanced bits

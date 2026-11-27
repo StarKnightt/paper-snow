@@ -1,6 +1,6 @@
 // Paper Snow. One file, no assets: every model, texture and sound is made in code when the page loads.
 import { initGL } from './gl.js';
-import { makeWorld, H, HILL } from './world.js';
+import { makeWorld, H, HILL, groundY } from './world.js';
 import { makeActors } from './actors.js';
 import { E, setDawn } from './env.js';
 import { In, initInput, pollInput, endInput } from './input.js';
@@ -80,7 +80,7 @@ window.__worldTaste = {
   setDawn,
 };
 window.__ps = {
-  G, In, skipTo, E, S,
+  G, In, skipTo, E, S, groundY,
   // cost of one whole frame (update + draw + GPU finish), in ms, averaged over n frames
   bench(n = 120) { const t = performance.now(); for (let i = 0; i < n; i++) { update(0.016, cv.width / cv.height); draw(); GL.render(E); GL.gl.finish(); } return (performance.now() - t) / n; },
 };

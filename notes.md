@@ -189,3 +189,61 @@ over 12 s of play: 200 fps, median 5.0 ms, worst 5.2 ms, 0 of 2400 frames over t
 (An earlier run showed stray 1000 ms frames; those were Chrome throttling the covered test window,
 confirmed by turning that throttling off.)
 
+### Critic pass on the additions
+
+One pass by a fresh critic at desktop and phone sizes (two earlier attempts died on server overload
+before reporting, so this was the third launch). Verdict: **4 major, 5 minor**, all in the new
+features. All fixed, then re-tested on all three sizes.
+
+| Sev | What the critic saw | What changed |
+|---|---|---|
+| major | One phone run reset to the title when "ride" was tapped; all progress lost | Found the cause: the hidden end card's "start over" button was still tappable, and on a portrait phone it lies under the action button. This had been live since the card moved to the bottom of the screen. The hidden card is now `visibility:hidden` with its buttons inert, and the play-test asserts that a tap there reaches the game |
+| major | While sledding, the carried hat, sticks and carrot fly through the air ahead of you | They rode stacked on the back of the sled (later: carried things are not drawn in the world at all, see the aiming rework) |
+| major | Desktop: the aim arc is squashed into a stack of dots above the hat; ring hard to see | While you hold aim the camera steps to one side, rises and pulls back, so the kid stands left of the crosshair and the arc reads as a curve; bigger beads, wider ring. (The landing was already exact) |
+| major | Phone portrait: the room is badly framed, left side and hat peg cut off | The room is now a dolls' house with its front taken off: gable, lit attic window and smoking chimney above, card base and blue-hour snow around it. On tall screens the camera stands back so the whole house fits |
+| minor | Free-standing door frame in the middle of the floor | The way out is a doorway in the right-hand wall, door standing open, morning light beyond |
+| minor | Flat brown around the room; mug tiny | See the dolls' house above; the mug is half as big again |
+| minor | Lock hint wording wrong once locked | It reads "Esc to release the mouse" for a few seconds after locking, then goes |
+| minor | Crosshair sits on the kid's hat | With the mouse locked the camera looks a little past the kid's shoulder, so the crosshair is clear |
+| minor | "tap the sled" hint vs "ride" button | The hint says "tap ride to get on the sled" |
+
+Found on the way, from the critic's own screenshots: with the mouse locked the camera no longer
+drifts by itself, so walking up to a wall with the camera on the far side left it inside the house.
+The camera now looks for the nearest side with room and swings there. Checked by walking up to the
+yellow house's door from four camera directions.
+
+Final checks on this build, RTX 4060: all three play-tests pass (desktop 1280x720, phone 390x844,
+phone 844x390), each covering mouse lock, Esc and drag fallback, crosshair throw, aimed throw
+landing 0.0 cm from the ring, three snowballs, the house and the hat, both sticks, the sled, the
+ending and the end card, with the kid whole on screen in every sampled frame and sound audible
+and unclipped.
+
+### Aiming rework (second playtest note)
+
+The note: aiming was still not right, especially far away. What changed:
+
+- **Where it lands.** The landing spot is whatever the crosshair points at: a ray from the camera is
+  marched until it meets the snow, a house (walls, gable roof, porch roof), a pine, a bare trunk or
+  the snowman. The throw is then solved for that point: flight time grows with distance
+  (0.42 s + 0.052 s per metre), and the launch speed follows from it, so strength adjusts by itself.
+- **Range.** 30 m. Past that the spot is pulled back along the same direction to 30 m and the ring
+  is drawn faded.
+- **Things in the way.** The arc itself is walked in small steps against the same solids and ends at
+  the first one it meets, with the ring stood upright on that thing, facing the kid.
+- **Exactness.** Preview and flight use one function of time. On release the game throws the arc
+  object that was drawn in the last frame; it is not worked out a second time.
+- **Seeing it.** Beads and ring grow with distance from the camera so they keep their size on screen.
+  A far ring on flat snow is propped up towards the camera, because lying flat it shrank to a sliver.
+  On phones the camera turns to look along the throw while the thumb aims, and lifts for far spots,
+  so the ring stays on screen.
+- **Camera while aiming.** With the mouse locked the camera no longer swings round trees or away from
+  walls by itself while you aim: that was dragging the crosshair off the target.
+- **Carried things.** Carrot, sticks and hat are no longer drawn in the world once picked up; they
+  show in the top bar and fly out of the kid's hands onto the snowman at the end.
+
+Tested with `tools/aim.mjs` (real mouse and touch events, RTX 4060): short (2.5 m), medium (9.4 m),
+long (23.3 m), beyond range (ring stops at 29.9 m, faded), at the blue house, at a pine, at the
+snowman, and at open snow with a pine in the way, on desktop 1280x720 and phone 390x844. 16 of 16:
+the arc ends where the case says it should, the ring is on screen, and the snowball lands 0.0 cm
+from the end of the arc. Screenshots: `.check/aim-<size>-<case>.png`. The three full play-throughs
+(desktop, phone, phone landscape) pass on the same build; frame cost 0.9 to 1.1 ms at 1080p.

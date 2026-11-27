@@ -2,12 +2,12 @@
 // throw snowballs for the dog, and wake the town.
 import { In } from './input.js';
 import { E, setDawn, setCam, ray } from './env.js';
-import { H, groundY, onIce, inHouse, collide, solids, roomWalls, ROOM, START, HILL, SUNAZ } from './world.js';
+import { H, groundY, onIce, inHouse, hitThing, collide, solids, roomWalls, ROOM, START, HILL, SUNAZ } from './world.js';
 import { MS, drawKid, drawDog, kidFoot } from './actors.js';
 import * as S from './audio.js';
 import { m4, mul, trs, sin, cos, PI, TAU, abs, min, max, hypot, atan2, clamp, lerp, sstep, adiff, damp, rng, floor } from './math.js';
 
-const R = rng(99), T = m4(), I = m4(), X = m4(), DOORM = m4(), AM = Array.from({ length: 24 }, m4);
+const R = rng(99), T = m4(), I = m4(), X = m4(), DOORM = m4(), AM = Array.from({ length: 44 }, m4);
 const TIER = [0.46, 0.35, 0.26], GROW = [24, 16, 9];   // target radius of each snowman ball, and how far it must be rolled
 const FACE = -0.74, Q_THUMB = /[?&]thumb/.test(location.search);                                     // which way the snowman looks
 const NOTES = [65, 69, 72, 77, 81, 84, 89];
@@ -16,7 +16,7 @@ export const G = {
   stage: 'title', t: 0, ts: 1, placed: 0, hint: '', hintT: 0, hintId: '', card: false, endT: 0, moved: 0, thrown: 0, made: 0,
   kid: { x: START[0], z: START[1], y: 0, h: PI, vx: 0, vz: 0, v: 0, ph: 0, step: 0, bob: 0, lean: 0, roll: 0, rollB: 0, hyB: 0, twist: 0, breath: 0, hx: 0, hy: 0, aL: 0, aR: 0, aOut: 0, lL: 0, lR: 0, s1: 0.2, s2: 0.2, sw: 0, snow: 0, jump: 0, jv: 0, thr: 0, cheer: 0, idle: 0, tr: 0, pitch: 0 },
   dog: { x: START[0] + 1.1, z: START[1] + 0.5, y: 0, h: PI, v: 0, ph: 0, step: 0, st: 0, tx: 0, tz: 0, idle: 0, sit: 0, jump: 0, jv: 0, hop: 0, stuck: 0, spin: 0, bob: 0, pitch: 0, hx: 0, hy: 0, hz: 0, ear: 0, wag: 0, l0: 0, l1: 0, l2: 0, l3: 0, snow: 0, happy: 0 },
-  cam: { yaw: PI, pitch: 0.3, dist: 5.4, d: 5.4, side: 0, sgn: 1, duo: 0, tx: START[0], ty: 1, tz: START[1], pos: [0, 3, 14], tgt: [0, 1, 0], fix: null, blend: 0, auto: 0, fov: 0.82 },
+  cam: { yaw: PI, pitch: 0.3, dist: 5.4, d: 5.4, side: 0, sgn: 1, duo: 0, off: 0, up: 0, tx: START[0], ty: 1, tz: START[1], pos: [0, 3, 14], tgt: [0, 1, 0], fix: null, blend: 0, auto: 0, fov: 0.82 },
   ball: null, stack: [], shots: [], items: [], houses: [], pending: null, light: 0, fl: [0, 0, 0, 0], show: 0,
   aim: null, aimT: null, aimP: null,          // the throw being aimed: its arc, where it lands, and the thumb's spot on phones
   in: 0, door: 0, fx: null, fadeA: 0, near: '', // inside the yellow house; how far its door is open; a fade in progress
@@ -57,24 +57,45 @@ const say = (s, t = 6, id = '') => { if (G.hint != s) { G.hint = s; G.hintT = t;
 const fwdOf = (h) => [sin(h), cos(h)];
 
 // ---------------------------------------------------------------- throwing
-// where a ray through a point on the screen (-1..1) meets the snow
-function groundHit(nx, ny) {
-  const [o, d] = ray(nx, ny);
-  for (let t = 1; t < 70; t += 0.4) if (o[1] + d[1] * t < groundY(o[0] + d[0] * t, o[2] + d[2] * t)) return [o[0] + d[0] * (t - 0.2), o[2] + d[2] * (t - 0.2)];
-  return [K.x + d[0] * 30, K.z + d[2] * 30];
+const RANGE = 30;       // how far a snowball can be thrown
+// is this point inside the snow, a house, a tree or the snowman?
+const solid = (x, y, z) => y < groundY(x, z) + 0.05 || hitThing(x, y, z)
+  || (G.stack.length > 0 && hypot(x, z) < 0.52 && y < groundY(0, 0) + G.stack[G.stack.length - 1].y + G.stack[G.stack.length - 1].r);
+// what a point on the screen (-1..1) is pointing at: the first thing its ray meets, be it snow, wall, tree or snowman.
+// Further than a snowball can go, the spot stops at full range (and is flagged, so the ring can show it)
+function aimPoint(nx, ny) {
+  const [o, d] = ray(nx, ny), P = (t) => [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
+  // start just past the kid, so nothing between the camera and the kid is picked
+  let p = null, t = max(0.6, (K.x - o[0]) * d[0] + (K.y + 0.8 - o[1]) * d[1] + (K.z - o[2]) * d[2] + 0.5);
+  for (; t < 95 && !p; t += 0.3) {
+    const q = P(t);
+    if (solid(q[0], q[1], q[2])) { let a = t - 0.3, b = t; for (let i = 0; i < 6; i++) { const m = (a + b) / 2, r = P(m); if (solid(r[0], r[1], r[2])) b = m; else a = m; } p = P(b); }
+  }
+  if (!p) { const l = hypot(d[0], d[2]) || 1; p = [K.x + (d[0] / l) * 99, 0, K.z + (d[2] / l) * 99]; }      // pointing at the sky
+  return limit(p);
 }
-// no nearer than arm's length, no further than a kid can throw
-const reach = (t) => { const dx = t[0] - K.x, dz = t[1] - K.z, l = hypot(dx, dz) || 1, far = clamp(l, 1.6, 12.5); return [K.x + (dx / l) * far, K.z + (dz / l) * far]; };
-// a snowball's whole flight is one formula, so the line you aim along and the throw itself cannot differ
+function limit(p) {
+  const dx = p[0] - K.x, dz = p[2] - K.z, l = hypot(dx, dz) || 1, far = l > RANGE - 0.02, r = clamp(l, 1.3, RANGE);      // at the limit counts as too far
+  if (r != l) { p = [K.x + (dx / l) * r, 0, K.z + (dz / l) * r]; p[1] = groundY(p[0], p[2]); }
+  p.far = far;
+  return p;
+}
+// a snowball's whole flight is one formula, so the line you aim along and the throw itself cannot differ.
+// The strength is whatever makes it come down exactly on P; longer throws are lobbed higher
 const at = (s, t) => { s.x = s.sx + s.vx * t; s.y = s.sy + s.vy * t - 6.5 * t * t; s.z = s.sz + s.vz * t; };
-function arc(tx, tz) {
+function arc(P) {
   const f = fwdOf(K.h), sx = K.x - f[1] * 0.2, sy = K.y + 0.85, sz = K.z + f[0] * 0.2;
-  const d = hypot(tx - sx, tz - sz), tt = clamp(0.36 + d * 0.05, 0.42, 1), ty = groundY(tx, tz);
-  const s = { sx, sy, sz, vx: (tx - sx) / tt, vz: (tz - sz) / tt, vy: (ty - sy + 6.5 * tt * tt) / tt, t: 0, a: 0, th: 3, x: sx, y: sy, z: sz };
-  // where it really comes down: the snow, a wall, or the snowman, whichever is first
-  for (let t = 0.06; t < 3; t += 0.02) {
+  const d = hypot(P[0] - sx, P[2] - sz), tt = 0.42 + d * 0.052;
+  const s = { sx, sy, sz, vx: (P[0] - sx) / tt, vz: (P[2] - sz) / tt, vy: (P[1] - sy + 6.5 * tt * tt) / tt, t: 0, a: 0, th: tt + 1.5, tt, d, far: P.far, x: sx, y: sy, z: sz, obj: 0 };
+  // follow it until it meets something: usually the spot aimed at, sooner if a house, a tree or the snowman is in the way
+  for (let t = 0.04; t < tt + 1.5; t += 0.02) {
     at(s, t);
-    if (s.y < groundY(s.x, s.z) + 0.06 || (G.stack.length && hypot(s.x, s.z) < 0.5 && s.y < 1.9) || (s.y < 3.2 && inHouse(s.x, s.z))) { s.th = t; break; }
+    if (solid(s.x, s.y, s.z)) {
+      let a = t - 0.02, b = t;
+      for (let i = 0; i < 5; i++) { const m = (a + b) / 2; at(s, m); if (solid(s.x, s.y, s.z)) b = m; else a = m; }
+      s.th = b; at(s, b); s.obj = s.y > groundY(s.x, s.z) + 0.2 ? 1 : 0;      // came down on a thing rather than on the snow
+      break;
+    }
   }
   return s;
 }
@@ -83,7 +104,7 @@ function launch(s) {
   at(s, 0); G.shots.push(s); G.thrown++; S.throwSound(); G.hit = null;
 }
 // a quick throw: turn, wind up, and let go a moment later
-function windUp(t) { if (!(G.ball && G.ball.grab)) K.h = atan2(t[0] - K.x, t[1] - K.z); K.thr = 0.34; G.pending = [t[0], t[1], 0.12]; }
+function windUp(P) { if (!(G.ball && G.ball.grab)) K.h = atan2(P[0] - K.x, P[2] - K.z); K.thr = 0.34; G.pending = P; P.w = 0.12; }
 
 // ---------------------------------------------------------------- the sled
 function boardSled() {
@@ -133,10 +154,10 @@ const carry = () => { for (const it of G.items) if (it.st == 1) { it.px = K.x; i
 function indoors(on) {
   G.in = on; K.vx = K.vz = 0; G.aim = G.pending = null; S.indoors(on);
   if (on) {
-    K.x = ROOM.door[0]; K.z = ROOM.door[1] - 0.5; K.h = PI; D.x = K.x + 0.55; D.z = K.z + 0.2; D.st = 0;
+    K.x = ROOM.door[0] - 0.6; K.z = ROOM.door[1]; K.h = -PI / 2; D.x = K.x - 0.2; D.z = K.z - 0.6; D.st = 0;
     // lamplight and firelight instead of the sky
-    Object.assign(E, { sunC: [0.34, 0.27, 0.2], skyC: [0.5, 0.36, 0.24], gndC: [0.3, 0.2, 0.13], fogC: [0.1, 0.06, 0.045], skyA: [0.1, 0.06, 0.045], skyB: [0.1, 0.06, 0.045], sunG: [0, 0, 0], fog: 0.022, exp: 0.95, rim: 0, soft: 1.5, disc: [0.02, -1, 0.02], sun: [0.25, 0.86, 0.44] });
-    if (G.items[3].st == 0) say('home. the hat is on its peg by the wall', 6); else G.hint = '';
+    Object.assign(E, { sunC: [0.34, 0.27, 0.2], skyC: [0.5, 0.36, 0.24], gndC: [0.3, 0.2, 0.13], fogC: [0.14, 0.15, 0.32], skyA: [0.06, 0.09, 0.26], skyB: [0.3, 0.2, 0.36], sunG: [0, 0, 0], fog: 0.016, exp: 0.95, rim: 0, soft: 1.5, disc: [0.02, -1, 0.02], sun: [0.25, 0.86, 0.44] });
+    if (G.items[3].st == 0) say('home. the hat is on its peg, on the left', 6); else G.hint = '';
   } else {
     const h = G.houses[1];
     K.x = h.door[0] + h.fs * 0.8; K.z = h.door[2] + h.fc * 0.8; K.h = h.yaw; D.x = K.x + h.fc * 0.5; D.z = K.z - h.fs * 0.5;
@@ -149,7 +170,7 @@ function updateHouse(dt) {
   const h = G.houses[1], play = (G.stage == 'play' || G.stage == 'free') && !G.fx;
   if (G.in) {
     // out through the same door
-    if (play && K.z > ROOM.door[1] + 0.05 && abs(K.x - ROOM.door[0]) < 0.45) fade(() => indoors(0));
+    if (play && K.x > ROOM.door[0] && abs(K.z - ROOM.door[1]) < 0.45) fade(() => indoors(0));
     K.snow = max(0, K.snow - dt * 0.03); D.snow = max(0, D.snow - dt * 0.03);
     return;
   }
@@ -247,29 +268,34 @@ function updateKid(dt) {
   }
   // ---- throwing
   const ready = K.thr <= 0 && !G.pending, sl = G.sled;
-  // phones: a tap throws at that spot (a tap on the sled gets you on it instead)
+  // phones: a tap throws at whatever was tapped (a tap on the sled gets you on it instead)
   for (const tap of In.taps) {
-    const t = groundHit(tap[0], tap[1]);
-    if (hypot(t[0] - sl.x, t[1] - sl.z) < 1.1 && hypot(K.x - sl.x, K.z - sl.z) < 2.8) sl.want = 1; else if (ready && !G.pending) windUp(reach(t));
+    const t = aimPoint(tap[0], tap[1]);
+    if (hypot(t[0] - sl.x, t[2] - sl.z) < 1.1 && hypot(K.x - sl.x, K.z - sl.z) < 2.8) sl.want = 1; else if (ready && !G.pending) windUp(t);
   }
   // mouse locked: a click throws at the little crosshair in the middle of the screen
-  if (In.click && ready) windUp(reach(groundHit(0, 0)));
-  // aiming: every frame the arc is worked out afresh, from the hand to the spot under the pointer (or the thumb's spot)
+  if (In.click && ready) windUp(aimPoint(0, 0));
+  // aiming: every frame the arc is worked out afresh, from the hand to whatever the crosshair is on (or the thumb's spot)
   G.aim = null;
   if (In.aim && ready) {
     if (In.thumb) {
-      const c = fwdOf(C.yaw), k = 0.03;
-      if (!G.aimP) G.aimP = [K.x + c[0] * 4.5, K.z + c[1] * 4.5];
+      const c = fwdOf(C.yaw);
+      if (!G.aimP) G.aimP = [K.x + c[0] * 5, K.z + c[1] * 5];
+      // the further out the spot already is, the faster a drag moves it, so one thumb reaches the whole range
+      const k = 0.03 + hypot(G.aimP[0] - K.x, G.aimP[1] - K.z) * 0.0055;
       G.aimP[0] += (-c[1] * In.ax - c[0] * In.ay) * k; G.aimP[1] += (c[0] * In.ax - c[1] * In.ay) * k;
-      G.aimT = G.aimP = reach(G.aimP);
-    } else G.aimT = reach(groundHit(In.cx, In.cy));
-    if (!grab) K.h += adiff(K.h, atan2(G.aimT[0] - K.x, G.aimT[1] - K.z)) * min(1, dt * 16);
-    G.aim = arc(G.aimT[0], G.aimT[1]);
+      const q = limit([G.aimP[0], groundY(G.aimP[0], G.aimP[1]), G.aimP[1]]);
+      G.aimP = [q[0], q[2]]; G.aimT = q;
+    } else G.aimT = aimPoint(In.cx, In.cy);
+    if (!grab) K.h += adiff(K.h, atan2(G.aimT[0] - K.x, G.aimT[2] - K.z)) * min(1, dt * 16);
+    G.aim = arc(G.aimT);
   }
-  // let go: the snowball flies along exactly the line that was showing
-  if (In.fire && G.aimT && ready) { launch(arc(G.aimT[0], G.aimT[1])); K.thr = 0.22; }
+  // let go: the snowball flies along exactly the line that was showing. It is not worked out again:
+  // the arc that was drawn in the last frame is the one that is thrown
+  if (In.fire && G.shown && ready) { G.flew = G.shown; launch(G.shown); K.thr = 0.22; }
+  G.shown = G.aim;
   if (!In.aim) G.aimT = G.aimP = null;
-  if (G.pending && (G.pending[2] -= dt) <= 0) { launch(arc(G.pending[0], G.pending[1])); G.pending = null; }
+  if (G.pending && (G.pending.w -= dt) <= 0) { launch(arc(G.pending)); G.pending = null; }
 }
 
 // rotate a ball's orientation about a world axis (rolling)
@@ -420,12 +446,11 @@ function updateItems(dt) {
       // carried: bobbing along behind in a little line
       const ax = it.px - prev.x, az = it.pz - prev.z, l = hypot(ax, az) || 1, gap = prev == K ? 0.55 : 0.42;
       if (l > gap) { it.px = prev.x + (ax / l) * gap; it.pz = prev.z + (az / l) * gap; }
-      if (G.sled.on) { it.px = K.x + sin(G.t * 2 + it.i * 1.6) * 0.3; it.pz = K.z + cos(G.t * 2 + it.i * 1.6) * 0.3; }
-      it.py = damp(it.py, groundY(it.px, it.pz) + (G.sled.on ? 1.75 + carried * 0.22 : 0.55) + sin(G.t * 3 + it.i * 1.3) * 0.06, 8, dt);
+      it.py = damp(it.py, groundY(it.px, it.pz) + 0.55 + sin(G.t * 3 + it.i * 1.3) * 0.06, 8, dt);
       trs(it.m, it.px, it.py, it.pz, G.t * 1.5 + it.i, 0.4, 0);
       prev = { x: it.px, z: it.pz };
       // once the snowman has its head, things fly on one at a time
-      if (G.placed == 3 && G.stack[2].t > 1 && hypot(K.x, K.z) < 3.4 && !G.items.some((q) => q.st == 2)) { it.st = 2; it.t = 0; it.fx = it.px; it.fy = it.py; it.fz = it.pz; }
+      if (G.placed == 3 && G.stack[2].t > 1 && hypot(K.x, K.z) < 3.4 && !G.items.some((q) => q.st == 2)) { it.st = 2; it.t = 0; it.fx = K.x; it.fy = K.y + 0.75; it.fz = K.z; }      // out of your hands, onto the snowman
       carried++;
     } else if (it.st == 2) {
       const u = sstep(0, 0.7, it.t), a = attachM(it, X), e = 1 - u;
@@ -441,15 +466,16 @@ function updateItems(dt) {
 
 // ---------------------------------------------------------------- camera
 // is the camera inside a wall or the boughs of a tree here?
-const blocked = (x, y, z) => (y < 4.6 && inHouse(x, z, 0.35)) || solids.some((o) => o.tree && y < o.r * 15 && hypot(x - o.x, z - o.z) < o.r * 3.4);
+// 1 = a house, 2 = a tree, 0 = clear
+const blocked = (x, y, z) => (y < 4.6 && inHouse(x, z, 0.35) ? 1 : solids.some((o) => o.tree == 1 && y < o.r * 15 && hypot(x - o.x, z - o.z) < o.r * 3.4) ? 2 : 0);
 function updateCam(dt, asp) {
   const tall = asp < 0.9, shs = GL.low ? 1024 : 2048;
   C.fov = tall ? 1.05 : 0.82;
   if (C.fix) { C.pos = C.fix[0]; C.tgt = C.fix[1]; setCam(C.pos, C.tgt, C.fix[2] || C.fov, asp, shs); return; }
   if (G.in) {
     // indoors: look into the room from where its fourth wall would be, like a paper theatre
-    // (a tall phone screen cannot hold the whole room, so there it follows you from side to side)
-    C.pos = [K.x * (tall ? 0.75 : 0.3), tall ? 3.9 : 3.1, ROOM.door[1] + (tall ? 6.6 : 4.2)]; C.tgt = [K.x * (tall ? 0.8 : 0.4), 1.05, ROOM.z - 0.2];
+    // (a tall phone screen stands further back and higher, so the whole house fits across it)
+    C.pos = tall ? [K.x * 0.12, 6.4, ROOM.z + 11.6] : [K.x * 0.3, 3.3, ROOM.z + 6.6]; C.tgt = tall ? [K.x * 0.12, 2.1, ROOM.z - 0.5] : [K.x * 0.4, 1.35, ROOM.z - 0.3];
     setCam(C.pos, C.tgt, C.fov, asp, shs); return;
   }
   const play = (G.stage == 'play' || G.stage == 'free') && !G.fx, grab = G.ball && G.ball.grab, drag = In.lx || In.ly;
@@ -459,8 +485,13 @@ function updateCam(dt, asp) {
   if (G.show > 0) G.show -= dt;
   C.duo = damp(C.duo, play && G.stack.length && sd > 0.3 ? max(G.show > 0 ? 1 : 0, sstep(4.6, 2.4, sd) * 0.6) : 0, 3, dt);
   if (play) {
-    if (drag) { C.yaw -= In.lx * 0.0055; C.pitch = clamp(C.pitch + In.ly * 0.004, 0.06, 1.05); C.auto = 2.5; }
+    if (drag) { C.yaw -= In.lx * 0.0055; C.pitch = clamp(C.pitch + In.ly * 0.004, -0.4, 1.05); C.auto = 2.5; }      // you can look up to the horizon and past it, to aim far
     if (In.locked) C.auto = 2.5;                 // with the mouse locked the camera is yours: it never drifts on its own
+    if (In.aim && In.thumb && G.aimT) {
+      // thumb aiming: turn to look along the throw, and lift the gaze for far spots, so the landing ring stays on screen
+      const ax = G.aimT[0] - K.x, az = G.aimT[2] - K.z, far = hypot(ax, az);
+      C.yaw += adiff(C.yaw, atan2(ax, az) + 0.28) * min(1, dt * 3.5); C.pitch = damp(C.pitch, clamp(0.5 - far * 0.014, 0.1, 0.5), 3.5, dt); C.auto = 2.5;
+    }
     C.dist = clamp(C.dist + In.zoom * 0.5, 3.2, 8.5);
     C.auto -= dt;
     if (G.sled.on) C.yaw += adiff(C.yaw, G.sled.h) * dt * 3;      // sledding: stay behind the sled
@@ -474,9 +505,10 @@ function updateCam(dt, asp) {
       // if a turn is about to carry the ball behind the kid, cross to the other shoulder
       if (C.sgn * d > 0.3) C.sgn = -C.sgn;
     } else if (C.auto < 0 && K.v > 0.8) { const d = adiff(C.yaw, K.h); if (abs(d) < 2.3) C.yaw += d * dt * 0.7; }   // left alone, drift round to look where you are going
-    // a tree or a post between the camera and the kid? swing round it
+    // a tree or a post between the camera and the kid? swing round it. Not while you are turning the view yourself:
+    // then the camera never argues, it just draws in closer (see `blocked`)
     const bx = -sin(C.yaw + C.side), bz = -cos(C.yaw + C.side);
-    for (const o of solids) if (o.r) {
+    if (!In.locked && !drag) for (const o of solids) if (o.r) {
       const ox = o.x - C.tx, oz = o.z - C.tz, along = ox * bx + oz * bz, lat = bx * oz - bz * ox, w = o.r + 0.75;
       if (along > 0.7 && along < C.d + 0.6 && abs(lat) < w) C.yaw += (lat < 0 ? -1 : 1) * (1 - abs(lat) / w) * dt * 2.6;
     }
@@ -484,25 +516,30 @@ function updateCam(dt, asp) {
   // while you roll a snowball the camera swings out over one shoulder and looks down a little,
   // so the ball is beside you on screen instead of hidden behind you
   C.side = damp(C.side, grab ? 0.66 * C.sgn : 0, 2.6, dt);
-  const want = C.dist * (tall ? 1.12 : 1) * (1 + C.duo * 0.22), yaw = C.yaw + C.side, pitch = min(1.05, C.pitch + abs(C.side) * 0.3);
+  const aiming = In.aim && !In.thumb && play ? 1 : 0;
+  C.off = damp(C.off, aiming ? 1.25 : In.locked && play && !G.sled.on ? 0.55 : 0, 5, dt); C.up = damp(C.up, aiming, 5, dt);
+  const want = C.dist * (tall ? 1.12 : 1) * (1 + C.duo * 0.22) * (1 + C.up * 0.12), yaw = C.yaw + C.side, pitch = min(1.05, C.pitch + abs(C.side) * 0.3);
   // aim a little above the kid: more of the town in frame and less empty snow, most of all on a tall phone screen.
   // beside the snowman, aim between the two of you
   const mid = C.duo * 0.5;
   C.tx = damp(C.tx, (K.x + K.vx * 0.2) * (1 - mid), 7, dt); C.tz = damp(C.tz, (K.z + K.vz * 0.2) * (1 - mid), 7, dt);
   C.ty = damp(C.ty, K.y + (tall ? 2.25 : 1.25) + C.duo * 0.2, 6, dt);
   const dir = [sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch)];
+  // the point the camera looks at: the kid, moved a little to the right so they stand left of the crosshair
+  const TX = C.tx - cos(yaw) * C.off, TZ = C.tz + sin(yaw) * C.off;
   // pull the camera in rather than let it pass through a house or sit inside a tree
-  let free = want;
-  for (let i = 1; i <= 10; i++) { const d = (want * i) / 10; if (blocked(C.tx - dir[0] * d, C.ty - dir[1] * d, C.tz - dir[2] * d)) { free = max(2.2, d - want / 10); break; } }
+  let free = want, wall = 0;
+  for (let i = 1; i <= 10; i++) { const d = (want * i) / 10, k = blocked(TX - dir[0] * d, C.ty - dir[1] * d, TZ - dir[2] * d); if (k) { free = max(2.2, d - want / 10); wall = k == 1; break; } }
   // boxed in against a wall (you walked up to a house with the camera on the far side)? swing round to whichever side has room
-  if (play && free < want * 0.62) {
+  // (only for walls, and never while you are aiming: the crosshair must stay where you put it)
+  if (play && wall && !In.aim && free < want * 0.62) {
     const room = (a) => { for (let i = 1; i <= 8; i++) { const d = (want * i) / 8; if (blocked(C.tx - sin(a) * cos(pitch) * d, C.ty - dir[1] * d, C.tz - cos(a) * cos(pitch) * d)) return d; } return want + 1; };
     for (const k of [0.8, 1.6, 2.4, 3.1]) { const l = room(yaw + k), r = room(yaw - k); if (max(l, r) > free + 0.4) { C.yaw += (l >= r ? 1 : -1) * dt * 3.2; break; } }
   }
   C.d = free < C.d ? damp(C.d, free, 18, dt) : damp(C.d, free, 2.5, dt);
-  let px = C.tx - dir[0] * C.d, py = C.ty - dir[1] * C.d, pz = C.tz - dir[2] * C.d;
+  let px = TX - dir[0] * C.d, py = C.ty - dir[1] * C.d, pz = TZ - dir[2] * C.d;
   py = max(py, H(px, pz) + 0.45);
-  let pos = [px, py, pz], tgt = [C.tx, C.ty, C.tz];
+  let pos = [px, py, pz], tgt = [TX, C.ty, TZ];
   // the kid is always whole on screen: if the feet would slip off the bottom (or the hat off the top), tip the view until both fit
   {
     const tf = Math.tan(C.fov / 2), ny = (y) => {
@@ -564,7 +601,7 @@ export function update(dt, asp) {
   const id = G.hintId;
   if ((id == 'walk' && G.moved > 2.5) || (id == 'pack' && G.made) || (id == 'roll' && b && b.grab) || (id == 'throw' && G.thrown) || (id == 'sled' && !G.near)) { G.hint = ''; G.hintT = 0; }
   const others = G.items.filter((q) => q.st > 0 && !q.hang).length;
-  if ((G.stage == 'play' || G.stage == 'free') && G.near && !G.sled.rode && id != 'sled') say(In.touch ? 'tap the sled to ride it' : 'press E to ride the sled', 30, 'sled');
+  if ((G.stage == 'play' || G.stage == 'free') && G.near && !G.sled.rode && id != 'sled') say(In.touch ? 'tap ride to get on the sled' : 'press E to ride the sled', 30, 'sled');
   if (G.stage == 'play' && G.hintT <= 0 && !G.in) {
     if (G.moved < 2.5) say(In.touch ? 'left thumb walks, drag to look' : 'WASD to walk, mouse to look around', 40, 'walk');
     else if (!G.made) say(In.touch ? 'tap pack to make a snowball' : 'press E to pack a snowball', 40, 'pack');
@@ -624,12 +661,25 @@ export function draw() {
     GL.add(W.door, trs(DOORM, h.hinge[0], h.hinge[1], h.hinge[2], h.yaw + G.door * 1.75));
     GL.add(MS.sled, trs(sl.m, sl.x, sl.y, sl.z, sl.h, sl.pitch));
     if (!sl.rode) { const k = 0.5 + sin(G.t * 3) * 0.3; GL.halo(sl.x, sl.y + 0.4, sl.z, 0.8, 0.3 * k, 0.24 * k, 0.1 * k, 2); }
-    // aiming: red paper beads along the arc, a ring where the snowball will land
+    // aiming: red paper beads along the arc and a paper ring where the snowball will come down.
+    // Both are sized by their distance from the camera, so they are as easy to see at thirty metres as at three
     if (G.aim) {
-      const s = G.aim, n = clamp(Math.round(s.th / 0.05), 6, 20);
-      for (let i = 1; i <= n; i++) { at(s, (s.th * i) / (n + 0.6)); GL.add(MS.dot, trs(AM[i], s.x, s.y, s.z, i, i * 2, 0, 0.058), 0, 0); }
+      const s = G.aim, n = clamp(Math.round(s.d / 0.8) + 6, 9, 38), k = Math.tan(C.fov / 2) / 0.43, glow = s.far ? 0.42 : 1;
+      const far = () => hypot(s.x - E.cam[0], s.y - E.cam[1], s.z - E.cam[2]);
+      for (let i = 1; i <= n; i++) { at(s, (s.th * i) / (n + 0.7)); GL.add(MS.dot, trs(AM[i], s.x, s.y, s.z, i, i * 2, 0, max(0.07, far() * 0.0085 * k)), 0, 0, glow); }
       at(s, s.th);
-      GL.add(MS.ring, trs(AM[0], s.x, max(groundY(s.x, s.z), s.y - 0.12) + 0.04, s.z, G.t * 0.8), 0, 0);
+      const sc = clamp(1.25 + far() * 0.055 * k, 1.3, 3.4), e = 0.3;
+      if (s.obj) {
+        // on a wall, a tree or the snowman: stand the ring up, facing you
+        const yw = atan2(K.x - s.x, K.z - s.z);
+        GL.add(MS.ring, trs(AM[0], s.x + sin(yw) * 0.1, s.y, s.z + cos(yw) * 0.1, yw, PI / 2, 0, sc * 0.75), 0, 0, glow);
+      } else {
+        // on the snow: lay it on the slope. Seen from far off a flat circle would shrink to a sliver,
+        // so then it is propped up towards you, like a paper marker stuck in the snow
+        const dh = hypot(s.x - E.cam[0], s.z - E.cam[2]), view = atan2(E.cam[1] - s.y, dh), tilt = max(0, 0.5 - view);
+        if (tilt > 0.02) GL.add(MS.ring, trs(AM[0], s.x, groundY(s.x, s.z) + 0.06 + sin(tilt) * 0.5 * sc, s.z, atan2(E.cam[0] - s.x, E.cam[2] - s.z), tilt, 0, sc), 0, 0, glow);
+        else GL.add(MS.ring, trs(AM[0], s.x, groundY(s.x, s.z) + 0.06, s.z, 0, -Math.atan((H(s.x, s.z + e) - H(s.x, s.z - e)) / (2 * e)), Math.atan((H(s.x + e, s.z) - H(s.x - e, s.z)) / (2 * e)), sc), 0, 0, glow);
+      }
     }
   }
 
@@ -652,6 +702,7 @@ export function draw() {
     if (s.t < 0.6 && s.t + 0.02 > 0.55 && !s.done) { s.done = 1; S.thump(); S.chime(NOTES[i], 0.2); S.chime(NOTES[i + 2], 0.12, 0.09); burstAt(0, gy + s.y - s.r * 0.6, 0, 14, 0.7); if (!i) GL.stamp(0, 0, 0.62, 0.62, 0, 0.95, 4); }
   });
   for (const it of G.items) {
+    if (it.st == 1) continue;                 // what you are carrying shows in the top bar, not in the world
     GL.add(MS[it.type], it.m);
     if (it.st == 0 && !it.hang == !G.in) { const k = 0.5 + sin(G.t * 3 + it.i * 2) * 0.3; GL.halo(it.hang ? ROOM.hook[0] + 0.2 : it.x, it.hang ? ROOM.hook[1] : it.y + 0.35, it.z, 0.75, 0.3 * k, 0.24 * k, 0.1 * k, 2); }
   }
@@ -685,7 +736,7 @@ export function draw() {
   const cb = MS.curl, cd = cb.d;
   n = 0;
   // indoors, the cocoa steams instead
-  if (G.in) for (let i = 0; i < 2; i++) { const a = (G.t * 0.22 + i / 2) % 1, M = ROOM.mug; trs(T, M[0], M[1] + 0.14 + a * 0.45, M[2], G.t + i * 2, 0, 0, 0.16 * sstep(0, 0.2, a) * sstep(1, 0.6, a)); cd.set(T, n * 20); cd[n * 20 + 16] = cd[n * 20 + 17] = cd[n * 20 + 18] = 1; cd[n * 20 + 19] = 0; n++; }
+  if (G.in) for (let i = 0; i < 5; i++) { const big = i > 1, a = (G.t * (big ? 0.12 : 0.22) + i / (big ? 3 : 2)) % 1, M = big ? ROOM.chim : ROOM.mug; trs(T, M[0] + (big ? a * a * 1.2 : 0), M[1] + (big ? a * 3 : 0.2 + a * 0.5), M[2], G.t + i * 2, 0, 0, (big ? 0.35 + a * 0.9 : 0.2) * sstep(0, 0.2, a) * sstep(1, 0.6, a)); cd.set(T, n * 20); cd[n * 20 + 16] = cd[n * 20 + 17] = cd[n * 20 + 18] = 1; cd[n * 20 + 19] = 0; n++; }
   if (!G.in) G.houses.forEach((h, hi) => {
     if (h.glow < 0.3) return;
     for (let i = 0; i < 4; i++) {

@@ -10,7 +10,7 @@ two sticks and a hat, throw snowballs for the paper dog to chase, warm up by the
 and ride the sled down the hill. When the snowman is finished,
 the town wakes up: windows light, paper birds fly, and the sun comes over the hill.
 
-The whole game is **one HTML file of 94.7 KB** (40.5 KB over the wire). It downloads no images,
+The whole game is **one HTML file of 98.3 KB** (42.0 KB over the wire). It downloads no images,
 models, fonts or sound files. Every house, tree, snowflake and footprint is built in code when the
 page opens, and every sound, from the crunch of the snow to the music box, is synthesised live.
 
@@ -21,11 +21,13 @@ page opens, and every sound, from the crunch of the snow to the music box, is sy
 | Walk | `W` `A` `S` `D` or the arrow keys | left thumb, anywhere on the left of the screen |
 | Look around | click the game to lock the mouse, then just move it (`Esc` releases it). Dragging also works | drag anywhere else |
 | Throw a snowball | left-click: it goes to the small crosshair in the middle | tap where you want it |
-| Aim a throw | hold right-click: a dotted arc and a ring show where it will land. Let go, or left-click, to throw | hold the **throw** button, drag to move the ring, let go |
+| Aim a throw | hold right-click: a dotted arc runs from the kid's hand to a paper ring where the crosshair points, near or far. Let go, or left-click, to throw | hold the **throw** button, drag to move the ring, let go |
 | Pack a snowball / let go of it | `E` or `Space` | the round **pack** button |
 | Ride the sled | `E` next to it, `A` / `D` to steer, `E` to hop off | tap the sled (or the button), steer with the left thumb |
 | Zoom | mouse wheel | |
 | Sound on or off | `M` | the speaker button |
+
+The snowball flies along exactly the arc you saw. It reaches about 30 metres: aim further and the ring stops there and fades. Aim at a house, a tree or the snowman and the arc ends on it. Things you have found (carrot, sticks, hat) show in the bar at the top until you bring them to the snowman.
 
 Walk into a snowball to take hold of it, then keep walking: it grows as it rolls. When it is big
 enough, roll it to the ring of confetti in the middle of town.

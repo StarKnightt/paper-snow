@@ -36,7 +36,8 @@ export function H(x, z) {
 
 // ---- things you bump into: circles {x,z,r} and turned boxes {x,z,hw,hd,c,s}
 export const solids = [];
-const circle = (x, z, r, tree = 0) => solids.push({ x, z, r, tree });
+const circle = (x, z, r, tree = 0) => solids.push({ x, z, r, tree, y: tree ? H(x, z) : 0 });   // tree: 1 pine, 2 bare trunk
+const bodies = [];   // houses as a snowball meets them: footprint, wall height, roof
 const obb = (x, z, hw, hd, yaw) => solids.push({ x, z, hw, hd, c: cos(yaw), s: sin(yaw) });
 // push the point p=[x,z] out of everything solid; returns true if it touched something
 export function collide(p, rad) {
@@ -197,6 +198,7 @@ function house(g, gw, x, z, yaw, o) {
     for (const s of [-1, 1]) { lobb(s * (e + 0.72) / 2, z1 + pd - 0.11, (e - 0.72) / 2, 0.05); lobb(s * e, z1 + pd / 2, 0.05, pd / 2); }
     porch = { x, z, c: cos(yaw), s: sin(yaw), hw: pw / 2, z0: z1, z1: z1 + pd, y: y + fl, sy: y + 0.11 };
   } else obb(x + sin(yaw) * pd * 0.5, z + cos(yaw) * pd * 0.5, w / 2 + 0.1, d / 2 + pd * 0.5 + 0.1, yaw);
+  bodies.push({ x, z, c: cos(yaw), s: sin(yaw), w, d, pd, y, h, rh, fg });
   return { x, z, yaw, wins, light, chim, dg, hinge, door: doorAt, fs: sin(yaw), fc: cos(yaw) };
 }
 
@@ -240,7 +242,7 @@ function bareTree(g, x, z) {
   g.push().move(x, H(x, z) - 0.1, z).tube(0.2, 0.13, 0, 1.55, 7, col).pop();
   for (const yw of [0.4, 0.4 + PI / 3, 0.4 + 2 * PI / 3]) { g.push().move(x, H(x, z) - 0.1, z, yw); br(R.r(-0.05, 0.05), 1.4, R.r(-0.25, 0.25), 1.1, 0.13, 4); g.pop(); }
   g.mat = 0;
-  circle(x, z, 0.3);
+  circle(x, z, 0.3, 2);
 }
 function fence(g, xa, za, xb, zb) {
   const L = hypot(xb - xa, zb - za), yaw = atan2(za - zb, xb - xa), n = round2(L / 0.2), col = 0xf7f1e3;
@@ -389,6 +391,20 @@ export function makeWorld(GL) {
   };
 }
 
+// is this point inside a house (walls, roof, porch roof) or a tree? Used for aiming and for snowballs in flight
+export function hitThing(x, y, z) {
+  for (const b of bodies) {
+    const dx = x - b.x, dz = z - b.z, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c;
+    if (abs(lx) < b.w / 2 + 0.06 && abs(lz) < b.d / 2 + 0.06) { if (y < b.y + b.h + b.rh * max(0, 1 - (b.fg ? abs(lx) / (b.w / 2) : abs(lz) / (b.d / 2))) + 0.12) return true; }
+    else if (abs(lx) < b.w / 2 && lz > 0 && lz < b.d / 2 + b.pd + 0.3 && y > b.y + 1.95 && y < b.y + 2.6) return true;
+  }
+  for (const o of solids) if (o.tree) {
+    const hh = y - o.y, top = o.tree == 1 ? o.r * 12.5 : 1.7;
+    // a pine is a cone; the bare tree is just its trunk
+    if (hh < top && hh > -1 && hypot(x - o.x, z - o.z) < (o.tree == 1 ? max(o.r, o.r * 4.2 * (1 - hh / top)) : 0.24)) return true;
+  }
+  return false;
+}
 // ground height you actually stand on (the pond is a sheet lying a little above its bed)
 export const groundY = (x, z) => {
   if (z > 200) return 0;                 // the room inside the yellow house is built far outside town
@@ -401,11 +417,11 @@ export const groundY = (x, z) => {
 };
 
 // ---- inside the yellow house: a paper-theatre room with the front wall left off
-export const ROOM = { z: 300, door: [1.9, 302.1], hook: [-2.74, 1.22, 299.5], fire: [0, 0.45, 298.5], lamp: [2.5, 1.75, 298.45], mug: [1.45, 0.69, 299.35], solid: [[-1.55, 299.45, 0.62], [1.45, 299.35, 0.5], [2.5, 298.45, 0.22]] };
+export const ROOM = { z: 300, door: [3.05, 301.3], hook: [-2.74, 1.22, 299.5], fire: [0, 0.45, 298.5], lamp: [2.5, 1.75, 298.45], mug: [1.45, 0.72, 299.35], chim: [1.5, 5.75, 297.6], solid: [[-1.55, 299.45, 0.62], [1.45, 299.35, 0.5], [2.5, 298.45, 0.22]] };
 // keep p = [x, z] inside the room and out of the furniture
 export function roomWalls(p, r) {
-  p[0] = clamp(p[0], -2.72, 2.72);
-  p[1] = clamp(p[1], 298.15 + (abs(p[0]) < 1.2 ? 0.75 : 0), abs(p[0] - ROOM.door[0]) < 0.42 ? 302.5 : 301.95);
+  p[0] = clamp(p[0], -2.72, abs(p[1] - ROOM.door[1]) < 0.36 ? 3.5 : 2.72);       // the doorway is in the right-hand wall
+  p[1] = clamp(p[1], 298.15 + (abs(p[0]) < 1.2 ? 0.75 : 0), 301.95);
   for (const [x, z, rr] of ROOM.solid) { const ax = p[0] - x, az = p[1] - z, l = hypot(ax, az), m = rr + r; if (l < m) { p[0] = x + (ax / (l || 1)) * m; p[1] = z + (az / (l || 1)) * m; } }
 }
 function makeRoom(GL) {
@@ -420,13 +436,13 @@ function makeRoom(GL) {
   // three card walls; you look in over where the fourth would be
   g.box(-X - 0.12, 0, Z0 - 0.12, X + 0.12, HH, Z0, { o: 0xd9cbb0, Z: PAPER });
   g.box(-X - 0.12, 0, Z0, -X, HH, Z1, { o: 0xd9cbb0, X: PAPER });
-  g.box(X, 0, Z0, X + 0.12, HH, Z1, { o: 0xd9cbb0, x: PAPER });
+  g.box(X, 0, Z0, X + 0.12, HH, 0.85, { o: 0xd9cbb0, x: PAPER }).box(X, 0, 1.75, X + 0.12, HH, Z1, { o: 0xd9cbb0, x: PAPER }).box(X, 2, 0.85, X + 0.12, HH, 1.75, { o: 0xd9cbb0, x: PAPER });
   for (let x = -2.7; x < 2.8; x += 0.45) rect(g, x, 0.9, x + 0.07, HH, Z0 + 0.004, 0xd3bd92, 0);          // wallpaper stripes
   rect(g, -X, 0, X, 0.86, Z0 + 0.008, 0xf4eee2, 0b100); g.box(-X, 0.86, Z0, X, 0.92, Z0 + 0.05, 0xfaf6ec);   // wainscot
   for (const s of [-1, 1]) {
     const x = s * (X - 0.008);
-    for (let z = -1.9; z < 2; z += 0.45) g.poly([[x, 0.9, z], [x, 0.9, z + 0.07], [x, HH, z + 0.07], [x, HH, z]], 0xd3bd92, 0);
-    g.poly([[x - s * 0.004, 0, Z0], [x - s * 0.004, 0, Z1], [x - s * 0.004, 0.86, Z1], [x - s * 0.004, 0.86, Z0]], 0xf4eee2, 0);
+    for (let z = -1.9; z < 2; z += 0.45) if (s < 0 || z < 0.75 || z > 1.76) g.poly([[x, 0.9, z], [x, 0.9, z + 0.07], [x, HH, z + 0.07], [x, HH, z]], 0xd3bd92, 0);
+    for (const [za, zb] of s < 0 ? [[Z0, Z1]] : [[Z0, 0.85], [1.75, Z1]]) g.poly([[x - s * 0.004, 0, za], [x - s * 0.004, 0, zb], [x - s * 0.004, 0.86, zb], [x - s * 0.004, 0.86, za]], 0xf4eee2, 0);
   }
   // fireplace with a mantel, logs and a hearth
   g.box(-0.95, 0, Z0, 0.95, 1.3, Z0 + 0.4, BRICK);
@@ -455,9 +471,9 @@ function makeRoom(GL) {
   g.pop();
   // small round table with a mug of cocoa
   g.mat = 1; g.push().move(1.45, 0, -0.65).tube(0.42, 0.42, 0.62, 0.68, 12, WOOD, 1, 3).tube(0.1, 0.06, 0, 0.62, 6, shade(WOOD, 0.8)).tube(0.24, 0.1, 0, 0.04, 8, shade(WOOD, 0.8)); g.mat = 0;
-  g.tube(0.075, 0.09, 0.68, 0.83, 9, 0xf4eee2).tube(0.092, 0.092, 0.72, 0.76, 9, RED);
-  g.push().move(0, 0.815, 0, 0, -PI / 2).disc(0.078, 9, 0x6a4332, 0).pop();
-  g.poly([[0.09, 0.7, 0], [0.16, 0.72, 0], [0.16, 0.79, 0], [0.09, 0.81, 0]], 0xf4eee2).pop();
+  g.tube(0.11, 0.135, 0.68, 0.9, 10, 0xf4eee2).tube(0.137, 0.137, 0.74, 0.8, 10, RED);
+  g.push().move(0, 0.875, 0, 0, -PI / 2).disc(0.118, 10, 0x6a4332, 0).pop();
+  g.poly([[0.13, 0.71, 0], [0.24, 0.74, 0], [0.24, 0.85, 0], [0.13, 0.88, 0]], 0xf4eee2).pop();
   // standing lamp
   g.push().move(2.5, 0, -1.55).tube(0.2, 0.05, 0, 0.06, 8, 0x3a3f4a).tube(0.03, 0.03, 0.06, 1.55, 5, 0x3a3f4a).pop();
   e.push().move(2.5, 0, -1.55); e.cc = 0xfff0c0; e.tube(0.3, 0.17, 1.52, 1.95, 9, 0xf6c66a, 1, 0); e.cc = null; e.pop();
@@ -468,12 +484,29 @@ function makeRoom(GL) {
   // coat pegs on the left wall: the hat hangs here
   g.mat = 1; g.box(-X, 1.26, -1.15, -X + 0.04, 1.36, 0.15, WOOD);
   for (const z of [-0.95, -0.5, -0.05]) g.box(-X + 0.04, 1.29, z - 0.025, -X + 0.16, 1.33, z + 0.025, shade(WOOD, 0.8));
-  // the way out: a door frame at the front of the room, door standing open, a mat
+  // the way out: the doorway in the right-hand wall, its door standing open, a mat, and the morning outside
   g.mat = 0;
-  const dx = ROOM.door[0];
-  g.box(dx - 0.5, 0, Z1 - 0.06, dx - 0.42, 2.02, Z1 + 0.06, 0xfaf6ec).box(dx + 0.42, 0, Z1 - 0.06, dx + 0.5, 2.02, Z1 + 0.06, 0xfaf6ec).box(dx - 0.5, 2.02, Z1 - 0.06, dx + 0.5, 2.12, Z1 + 0.06, 0xfaf6ec);
-  g.poly([[dx + 0.42, 0.02, Z1], [dx + 0.78, 0.02, Z1 + 0.68], [dx + 0.78, 1.9, Z1 + 0.68], [dx + 0.42, 1.9, Z1]], 0xa8463f);
-  g.mat = 1; g.poly([[dx - 0.4, 0.014, Z1 - 0.62], [dx - 0.4, 0.014, Z1 - 0.12], [dx + 0.4, 0.014, Z1 - 0.12], [dx + 0.4, 0.014, Z1 - 0.62]], 0x8b6b4e); g.mat = 0;
+  for (const z of [0.85, 1.75]) g.box(X - 0.03, 0, z - 0.045, X + 0.15, 2.04, z + 0.045, 0xfaf6ec);
+  g.box(X - 0.03, 2, 0.85, X + 0.15, 2.09, 1.75, 0xfaf6ec);
+  g.poly([[X - 0.02, 0.02, 1.74], [X - 0.72, 0.02, 2.18], [X - 0.72, 1.92, 2.18], [X - 0.02, 1.92, 1.74]], 0xa8463f);
+  g.mat = 1; g.poly([[2.05, 0.014, 0.95], [2.05, 0.014, 1.65], [2.85, 0.014, 1.65], [2.85, 0.014, 0.95]], 0x8b6b4e); g.mat = 0;
+  e.cc = 0xe8f0ff; e.poly([[X + 0.7, 0, 0.5], [X + 0.7, 0, 2.1], [X + 0.7, 2.3, 2.1], [X + 0.7, 2.3, 0.5]], 0xa9c2ee, 0); e.cc = null;
+  // this is a dolls' house with its front taken off: the gable and roof rise behind the room,
+  // it stands on its card base, and outside it is still the blue hour
+  const YEL = 0xe0b65e, RF = 0x7a4a45, zb = Z0 - 0.13, GA = [[-3.5, -0.2], [3.5, -0.2], [3.5, HH], [0, 5.25], [-3.5, HH]];
+  g.poly(GA.map(([x, y]) => [x, y, zb]), YEL, 0);
+  for (let y = HH + 0.02; y < 5.1; y += 0.3) { const w = 3.5 * (1 - (y - HH) / 2.55); rect(g, -w, y, w, y + 0.022, zb + 0.004, 0xb98f43, 0); }
+  for (const q of [-1, 1]) {
+    g.poly([[q * 3.95, HH - 0.33, zb + 0.02], [q * 3.95, HH - 0.02, zb + 0.02], [0, 5.55, zb + 0.02], [0, 5.24, zb + 0.02]], RF);
+    g.poly([[q * 3.4, HH + 0.46, zb + 0.03], [q * 3.4, HH + 0.72, zb + 0.03], [q * 0.3, 5.6, zb + 0.03], [q * 0.3, 5.34, zb + 0.03]], 0xeef2f9, 0b1010);
+  }
+  g.push().move(0, 3.85, zb + 0.012).disc(0.5, 12, 0xfaf6ec).pop();
+  e.cc = 0xffe9a0; e.push().move(0, 3.85, zb + 0.024).disc(0.38, 12, 0xf48a1e, 0).pop(); e.cc = null;
+  g.box(1.22, 4.05, zb - 0.5, 1.78, 5.5, zb, 0xa3564b).box(1.14, 5.5, zb - 0.58, 1.86, 5.62, zb + 0.08, 0xeef2f9);
+  g.slab([[-3.9, -0.05, Z0 - 0.6], [-3.9, -0.05, Z1 + 1.5], [3.9, -0.05, Z1 + 1.5], [3.9, -0.05, Z0 - 0.6]], 0.2, 0xe6dcc8, 0xd3c8b2);
+  g.va = 0.02;
+  g.poly([[-40, -0.2, -30], [-40, -0.2, 24], [40, -0.2, 24], [40, -0.2, -30]], 0x8f9fd0, 0);
+  for (let i = 0; i < 9; i++) { const x = -15 + i * 3.7 + (i % 2) * 1.1, z = -9 - (i % 3) * 4, h = 3 + (i % 4) * 0.9; g.poly([[x - h * 0.42, -0.2, z], [x + h * 0.42, -0.2, z], [x, h, z]], i % 2 ? 0x2c5a56 : 0x244d52); g.poly([[x - h * 0.2, h * 0.5, z + 0.03], [x + h * 0.2, h * 0.5, z + 0.03], [x, h, z + 0.03]], 0xb9c6e6, 0); }
   return { room: GL.mesh(g.done()), roomGlow: GL.mesh(e.done()) };
 }
 export const onIce = (x, z) => pondD(x, z) < 1.12;
