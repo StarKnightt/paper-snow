@@ -68,9 +68,11 @@ float flake(vec2 p, float k) {
   } else if (k < .7) {
     // a folded doily: a hexagon with diamonds and notches snipped out of it
     float hx = r * cos(.5236 - a);
-    d = max(hx - .84, .13 - r);
-    d = max(d, .15 + k2 * .05 - abs(q.x - .52) * 1.3 - q.y * 2.6);
-    d = max(d, .1 - abs(hx - .62) * 1.6 - (.5236 - a) * r * 2.2);
+    d = max(hx - .88, .11 - r);
+    d = max(d, (hx - .36 - k2 * .12) * .5 - (.5236 - a) * r * 1.5);
+    d = max(d, .12 - abs(q.x - .58) * 1.2 - q.y * 2.8);
+    d = max(d, .05 - length(q - vec2(.3, 0.)));
+    d = max(d, (q.x - .8) * .6 - q.y * 1.6);
   } else {
     // six pointed petals and a dot
     d = min(abs(q.x - .52) * (.8 + k2 * .3) + q.y * 2.5 - .4, r - .13);
@@ -137,7 +139,7 @@ void main() {
       float g = fwidth(hh) / (px + 1e-5);
       float fr = fract(hh);
       float lo = (1. - fr) / (g + 1e-4), hi = fr / (g + 1e-4);
-      float on = smoothstep(.03, .12, g) * (1. - tr);
+      float on = smoothstep(.03, .12, g) * (1. - tr) * smoothstep(.16, .05, px);
       al *= 1. - on * (smoothstep(.34, 0., lo) * .22 + smoothstep(.07, 0., lo) * .3) * vec3(1., .88, .62);
       al = mix(al, vec3(1.), on * smoothstep(.05, 0., hi) * .6);
     }
@@ -152,7 +154,7 @@ void main() {
     s.z -= .0012;
     sh = 0.;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) sh += texture(uSh, s + vec3(float(x) * t, float(y) * t, 0.));
-    sh /= 9.;
+    sh = mix(1., sh / 9., clamp(1.95 - uQ.w * .75, 0., 1.));
     sh = mix(sh, 1., smoothstep(.4, .5, max(abs(s.x - .5), abs(s.y - .5))));
   }
   float di = clamp(nl * .78 + .22, 0., 1.);
@@ -163,7 +165,8 @@ void main() {
     L += uPC[i] * at * at * (.4 + .6 * max(dot(N, dl * inversesqrt(q)), 0.));
   }
   if (uMode == 3) L = L * 1.5 + .12;
-  vec3 c = al * L + al * vC.a * uP.x * 2.8 * (.72 + .56 * ns(p * 8.));
+  if (uMode == 4) L = L * .35 + uSkyC * 1.5;
+  vec3 c = al * L + al * vC.a * uP.x * (2.15 / uQ.y) * (.72 + .56 * ns(p * 8.));
 
   float fre = pow(1. - max(dot(N, V), 0.), 3.);
   if (uMode == 4) {
@@ -171,7 +174,7 @@ void main() {
     vec3 R = reflect(-V, normalize(N + vec3(ns(p * .9) - .5, 0., ns(p * .9 + 9.) - .5) * .06));
     float sc = ns(p * vec2(.5, 5.) + ns(p * .35) * 5.);
     float scr = smoothstep(.485, .5, sc) * smoothstep(.515, .5, sc);
-    c = mix(c, sky(R), .2 + fre * .55) + uSunC * pow(max(dot(R, uSun), 0.), 60.) * .5 * sh;
+    c = mix(c, sky(R), .3 + fre * .6) + uSunC * pow(max(dot(R, uSun), 0.), 26.) * .9 * sh;
     c = mix(c, vec3(.9, .95, 1.) * L * .7, scr * .5 + tr * .5);
     c *= 1. - smoothstep(.5, 0., vA.x) * .2 - smoothstep(.13, .02, vA.x) * .34;
   }

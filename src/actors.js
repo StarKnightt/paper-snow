@@ -24,8 +24,8 @@ export function makeActors(GL) {
   MS.head = mk(22, (g) => {
     g.push().move(0, 0.17, 0).ball(0.19, SKIN, 1, 0.025, 0.96).pop();
     for (const s of [-1, 1]) {
-      g.push().move(s * 0.07, 0.165, 0.182).disc(0.027, 7, DARK, 0).pop();                   // eyes
-      g.push().move(s * 0.118, 0.115, 0.15, s * 0.6).disc(0.034, 7, 0xee9d97, 0).pop();      // cheeks
+      g.push().move(s * 0.068, 0.165, 0.176, s * 0.38).disc(0.027, 7, DARK, 0).pop();        // eyes, lying on the curve of the face
+      g.push().move(s * 0.112, 0.112, 0.146, s * 0.75).disc(0.032, 7, 0xee9d97, 0).pop();    // cheeks
     }
     g.push().move(0, 0.105, 0.187).poly([[-0.035, 0, 0], [0.035, 0, 0], [0.02, -0.028, 0], [-0.02, -0.028, 0]], 0x9a4a4a, 0).pop();   // smile
     // hair round the back and sides, cut in a fringe, so the back of the head is not bare

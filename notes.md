@@ -124,3 +124,19 @@ within a second."
 | 10 | minor | Ending: lamp behind the snowman, pines over half the sun, item strip still showing | Lamp moved, sun finishes 2 degrees higher, item strip fades out for the ending |
 | 11 | minor | Stick icon looked faded once (unconfirmed) | Not reproduced; it is the 0.3 s colour fade caught mid-way by the screenshot |
 
+### Round 4
+
+Critic verdict (fresh critic): **1 major, 8 minor.**
+
+| # | Sev | What the critic saw | What changed |
+|---|---|---|---|
+| 1 | major | The kid blocks the view every time a snowball is placed; from the other side the snowman hides the kid | Near the snowman the camera stands off to one side and aims between the two of you; when a ball goes on it swings there firmly and holds for a few seconds. Checked on all three screen sizes |
+| 2 | minor | The rolled ball slips behind the kid when steering | The rolling camera follows the kid's heading and crosses to the other shoulder when a turn would hide the ball. Weaving test: ball directly behind the kid in 7 of 60 samples (the crossings), down from most of them |
+| 3 | minor | "Windows light up" undersells the town waking; portrait leaves the snowman out | The ending is now two shots: first from the south with the snowman in front of three houses as their windows come on (a slow pan on tall screens), then a glide round to the sunrise over the hill |
+| 4 | minor | Lit windows lemon yellow at dawn; door pane a flat sticky note | Glow is normalised against exposure so it stays amber at any time of day; door and attic panes get the hot middle too |
+| 5 | minor | Near flakes are hexagon plates with small holes (`cutout-02`) | Doily flakes get deep notches between the arms, fish-tail tips and more holes |
+| 6 | minor | Pond dull grey-lavender at sunrise, no sheen | It keeps its icy blue under warm light, carries more of the sky, and has a broad sun sheen |
+| 7 | minor | Face parts float off the head from the side | Eyes and cheeks are tilted to lie on the curve of the face |
+| 8 | minor | Tree-trunk shadow is a ruler line at dawn; far layer edges break into dashes | Shadows before sunrise are faint as well as soft; layer edges fade with distance |
+| 9 | minor | Camera can back into a pine; two-line hints on landscape phones; boxy burst flash; snowman rests on a point | Camera pulls in for tree boughs as well as walls; hints shortened to one line; rounder flash; the snowman sits deeper in a darker dent |
+

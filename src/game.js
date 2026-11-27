@@ -16,8 +16,8 @@ export const G = {
   stage: 'title', t: 0, ts: 1, placed: 0, hint: '', hintT: 0, hintId: '', card: false, endT: 0, moved: 0, thrown: 0, made: 0,
   kid: { x: START[0], z: START[1], y: 0, h: PI, vx: 0, vz: 0, v: 0, ph: 0, step: 0, bob: 0, lean: 0, roll: 0, rollB: 0, hyB: 0, twist: 0, breath: 0, hx: 0, hy: 0, aL: 0, aR: 0, aOut: 0, lL: 0, lR: 0, s1: 0.2, s2: 0.2, sw: 0, snow: 0, jump: 0, jv: 0, thr: 0, cheer: 0, idle: 0, tr: 0 },
   dog: { x: START[0] + 1.1, z: START[1] + 0.5, y: 0, h: PI, v: 0, ph: 0, step: 0, st: 0, tx: 0, tz: 0, idle: 0, sit: 0, jump: 0, jv: 0, hop: 0, stuck: 0, spin: 0, bob: 0, pitch: 0, hx: 0, hy: 0, hz: 0, ear: 0, wag: 0, l0: 0, l1: 0, l2: 0, l3: 0, snow: 0, happy: 0 },
-  cam: { yaw: PI, pitch: 0.3, dist: 5.4, d: 5.4, side: 0, tx: START[0], ty: 1, tz: START[1], pos: [0, 3, 14], tgt: [0, 1, 0], fix: null, blend: 0, auto: 0, fov: 0.82 },
-  ball: null, stack: [], shots: [], items: [], houses: [], pending: null, light: 0, fl: [0, 0, 0, 0],
+  cam: { yaw: PI, pitch: 0.3, dist: 5.4, d: 5.4, side: 0, sgn: 1, duo: 0, tx: START[0], ty: 1, tz: START[1], pos: [0, 3, 14], tgt: [0, 1, 0], fix: null, blend: 0, auto: 0, fov: 0.82 },
+  ball: null, stack: [], shots: [], items: [], houses: [], pending: null, light: 0, fl: [0, 0, 0, 0], show: 0,
 };
 const K = G.kid, D = G.dog, C = G.cam;
 // things to find around town
@@ -167,7 +167,7 @@ function pushBall(b, f, dt) {
   const dS = hypot(p[0], p[1]), tier = G.placed;
   if (dS < (tier ? 1.5 : 0.85)) {
     if (b.ready) return place(b);
-    say('roll it around some more, it needs to be bigger', 3);
+    say('keep rolling, it needs to be bigger', 3);
     if (tier) { const m = 1.2; p[0] *= m / dS; p[1] *= m / dS; K.x = p[0] - f[0] * off; K.z = p[1] - f[1] * off; }
   }
   b.x = p[0]; b.z = p[1];
@@ -181,18 +181,19 @@ function pushBall(b, f, dt) {
       if (b.r >= TIER[tier]) {
         b.r = TIER[tier]; b.ready = true; b.pop = 1;
         S.chime(77, 0.14); S.chime(84, 0.12, 0.12);
-        say(tier ? 'big enough! roll it over to the snowman' : 'big enough! roll it into the ring of confetti', 7);
+        say(tier ? 'big enough! roll it to the snowman' : 'big enough! roll it to the confetti ring', 7);
       }
     }
   }
 }
 function place(b) {
-  const n = G.stack.length, y = [TIER[0] * 0.84, TIER[0] * 1.6 + TIER[1] * 0.74, TIER[0] * 1.6 + TIER[1] * 1.5 + TIER[2] * 0.72][n];
+  const n = G.stack.length, y = [TIER[0] * 0.78, TIER[0] * 1.54 + TIER[1] * 0.74, TIER[0] * 1.54 + TIER[1] * 1.5 + TIER[2] * 0.72][n];
   G.stack.push({ r: b.r, y, rot: b.rot, t: 0, fx: b.x, fy: groundY(b.x, b.z) + b.r * 0.9, fz: b.z, m: m4() });
   G.ball = null; G.placed++;
   S.setLevel(G.placed);
   K.cheer = 0.9; D.happy = 1.6;
-  say(G.placed == 1 ? 'that is the bottom. two more: a middle and a head' : G.placed == 2 ? 'one more for the head' : 'now it needs a carrot, two sticks and a hat. look around town', 8);
+  say(G.placed == 1 ? 'two more: a middle and a head' : G.placed == 2 ? 'one more for the head' : 'now find a carrot, two sticks and a hat', 8);
+  G.show = 3.4;
 }
 
 // ---------------------------------------------------------------- dog
@@ -316,41 +317,58 @@ function updateItems(dt) {
 }
 
 // ---------------------------------------------------------------- camera
+// is the camera inside a wall or the boughs of a tree here?
+const blocked = (x, y, z) => (y < 4.6 && inHouse(x, z, 0.35)) || solids.some((o) => o.r && y < o.r * 15 && hypot(x - o.x, z - o.z) < o.r * 3.4);
 function updateCam(dt, asp) {
   const tall = asp < 0.9, shs = GL.low ? 1024 : 2048;
   C.fov = tall ? 1.05 : 0.82;
   if (C.fix) { C.pos = C.fix[0]; C.tgt = C.fix[1]; setCam(C.pos, C.tgt, C.fix[2] || C.fov, asp, shs); return; }
-  const play = G.stage == 'play' || G.stage == 'free', grab = G.ball && G.ball.grab;
+  const play = G.stage == 'play' || G.stage == 'free', grab = G.ball && G.ball.grab, drag = In.lx || In.ly;
+  // near the snowman the camera stands off to one side so you and it are both in view,
+  // and it holds that view firmly for a few seconds whenever a ball goes on
+  const sd = hypot(K.x, K.z);
+  if (G.show > 0) G.show -= dt;
+  C.duo = damp(C.duo, play && G.stack.length && sd > 0.3 ? max(G.show > 0 ? 1 : 0, sstep(4.6, 2.4, sd) * 0.6) : 0, 3, dt);
   if (play) {
-    if (In.lx || In.ly) { C.yaw -= In.lx * 0.0055; C.pitch = clamp(C.pitch + In.ly * 0.004, 0.06, 1.05); C.auto = 2.5; }
+    if (drag) { C.yaw -= In.lx * 0.0055; C.pitch = clamp(C.pitch + In.ly * 0.004, 0.06, 1.05); C.auto = 2.5; }
     C.dist = clamp(C.dist + In.zoom * 0.5, 3.2, 8.5);
-    // left alone, the camera drifts round to look where you are going
-    if ((C.auto -= dt) < 0 && K.v > 0.8) { const d = adiff(C.yaw, K.h); if (abs(d) < 2.3) C.yaw += d * dt * 0.7; }
-  }
-  // a tree or a lamp post between the camera and the kid? swing round it
-  {
+    C.auto -= dt;
+    if (C.duo > 0.05 && !grab) {
+      const base = atan2(-K.x, -K.z), l = base + PI / 2, r = base - PI / 2, side = abs(adiff(C.yaw, l)) < abs(adiff(C.yaw, r)) ? l : r;
+      if (G.show > 0 || C.auto < 0) C.yaw += adiff(C.yaw, side) * dt * (G.show > 0 ? 3.2 : 0.9) * C.duo;
+    } else if (grab) {
+      // rolling: stay behind the kid's shoulder as they steer, so the ball never slips out of sight
+      const d = adiff(C.yaw, K.h);
+      if (!drag && In.my > -0.3) C.yaw += clamp(d * 2, -1.1, 1.1) * dt;
+      // if a turn is about to carry the ball behind the kid, cross to the other shoulder
+      if (C.sgn * d > 0.3) C.sgn = -C.sgn;
+    } else if (C.auto < 0 && K.v > 0.8) { const d = adiff(C.yaw, K.h); if (abs(d) < 2.3) C.yaw += d * dt * 0.7; }   // left alone, drift round to look where you are going
+    // a tree or a post between the camera and the kid? swing round it
     const bx = -sin(C.yaw + C.side), bz = -cos(C.yaw + C.side);
     for (const o of solids) if (o.r) {
       const ox = o.x - C.tx, oz = o.z - C.tz, along = ox * bx + oz * bz, lat = bx * oz - bz * ox, w = o.r + 0.75;
-      if (play && along > 0.7 && along < C.d + 0.6 && abs(lat) < w) C.yaw += (lat < 0 ? -1 : 1) * (1 - abs(lat) / w) * dt * 2.6;
+      if (along > 0.7 && along < C.d + 0.6 && abs(lat) < w) C.yaw += (lat < 0 ? -1 : 1) * (1 - abs(lat) / w) * dt * 2.6;
     }
   }
   // while you roll a snowball the camera swings out over one shoulder and looks down a little,
   // so the ball is beside you on screen instead of hidden behind you
-  C.side = damp(C.side, grab ? 0.66 : 0, 2.2, dt);
-  const want = C.dist * (tall ? 1.12 : 1), yaw = C.yaw + C.side, pitch = min(1.05, C.pitch + C.side * 0.3);
-  // aim a little above the kid: more of the town in frame and less empty snow, most of all on a tall phone screen
-  C.tx = damp(C.tx, K.x + K.vx * 0.2, 7, dt); C.tz = damp(C.tz, K.z + K.vz * 0.2, 7, dt); C.ty = damp(C.ty, K.y + (tall ? 2.25 : 1.25), 6, dt);
+  C.side = damp(C.side, grab ? 0.66 * C.sgn : 0, 2.6, dt);
+  const want = C.dist * (tall ? 1.12 : 1) * (1 + C.duo * 0.22), yaw = C.yaw + C.side, pitch = min(1.05, C.pitch + abs(C.side) * 0.3);
+  // aim a little above the kid: more of the town in frame and less empty snow, most of all on a tall phone screen.
+  // beside the snowman, aim between the two of you
+  const mid = C.duo * 0.5;
+  C.tx = damp(C.tx, (K.x + K.vx * 0.2) * (1 - mid), 7, dt); C.tz = damp(C.tz, (K.z + K.vz * 0.2) * (1 - mid), 7, dt);
+  C.ty = damp(C.ty, K.y + (tall ? 2.25 : 1.25) + C.duo * 0.2, 6, dt);
   const dir = [sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch)];
-  // pull the camera in rather than let it pass through a house
+  // pull the camera in rather than let it pass through a house or sit inside a tree
   let free = want;
-  for (let i = 1; i <= 10; i++) { const d = (want * i) / 10; if (inHouse(C.tx - dir[0] * d, C.tz - dir[2] * d, 0.35) && C.ty - dir[1] * d < 4.6) { free = max(1.2, d - want / 10); break; } }
+  for (let i = 1; i <= 10; i++) { const d = (want * i) / 10; if (blocked(C.tx - dir[0] * d, C.ty - dir[1] * d, C.tz - dir[2] * d)) { free = max(1.4, d - want / 10); break; } }
   C.d = free < C.d ? damp(C.d, free, 18, dt) : damp(C.d, free, 2.5, dt);
   let px = C.tx - dir[0] * C.d, py = C.ty - dir[1] * C.d, pz = C.tz - dir[2] * C.d;
   py = max(py, H(px, pz) + 0.45);
   let pos = [px, py, pz], tgt = [C.tx, C.ty, C.tz];
   // the title and the ending have their own slow cameras; blend in and out of them
-  const cine = G.stage == 'title' ? 1 : G.stage == 'ending' ? sstep(0.5, 3.5, G.endT) : 0;
+  const cine = G.stage == 'title' ? 1 : G.stage == 'ending' ? sstep(0.4, 2.6, G.endT) : 0;
   C.blend = damp(C.blend, cine, G.stage == 'play' ? 2.2 : 3, dt);
   if (C.blend > 0.002) {
     let cp, ct;
@@ -358,11 +376,14 @@ function updateCam(dt, asp) {
       const a = PI + 0.12 + sin(G.t * 0.11) * 0.2;
       cp = [1 - sin(a) * 15, 0, -3 - cos(a) * 15]; cp[1] = H(cp[0], cp[2]) + 3.6; ct = [0, 1.3, -4];
     } else {
-      // the ending looks past the snowman along the line the sun rises on, so it comes up over the hill behind him
-      const sx = sin(SUNAZ), sz = cos(SUNAZ), back = (tall ? 12 : 9.2) + G.endT * 0.05, lat = (tall ? 0.4 : 2.8) + sin(G.endT * 0.08) * 0.5;
-      cp = [-sx * back - sz * lat, 0, -sz * back + sx * lat]; cp[1] = H(cp[0], cp[2]) + (tall ? 2.1 : 1.6);
-      const pan = sstep(4.2, 8.6, G.endT);
-      ct = tall ? [lerp(5, HILL[0] - 4, pan), lerp(2.4, 3.6, pan), lerp(-12, HILL[1] + 1, pan)] : [lerp(4.5, 9.5, pan), lerp(0.6, -0.9, pan), lerp(-9, -6.5, pan)];
+      // shot one, from the south: the snowman with the houses behind it as their windows come on.
+      // shot two: glide round to look along the line the sun rises on, so it comes up over the hill behind him
+      const t = G.endT, go = sstep(5.2, 9.4, t), sx = sin(SUNAZ), sz = cos(SUNAZ), back = (tall ? 12 : 9.2) + t * 0.05, lat = (tall ? 0.4 : 2.8) + sin(t * 0.08) * 0.5;
+      const a = tall ? [0.4, 2.7, 16.5] : [1.6, 2.1, 12.5], pan = sstep(1, 4.6, t);
+      const ta = tall ? [lerp(-8.5, 7.5, pan), 1.3, -11] : [lerp(-2, 0.5, pan), 1.5, -8];
+      const b = [-sx * back - sz * lat, 0, -sz * back + sx * lat]; b[1] = H(b[0], b[2]) + (tall ? 2.1 : 1.6);
+      const tb = tall ? [HILL[0] - 4, 3.6, HILL[1] + 1] : [9.5, -0.9, -6.5];
+      cp = a.map((v, i) => lerp(v, b[i], go)); ct = ta.map((v, i) => lerp(v, tb[i], go));
     }
     const u = sstep(0, 1, C.blend);
     pos = pos.map((v, i) => lerp(v, cp[i], u)); tgt = tgt.map((v, i) => lerp(v, ct[i], u));
@@ -391,15 +412,15 @@ export function update(dt, asp) {
     else if (!G.made) say(In.touch ? 'tap pack to make a snowball' : 'press E to pack a snowball', 40, 'pack');
     else if (b && !b.ready && b.r < 0.2 && !b.grab) say('walk into it to roll it. it grows', 30, 'roll');
     else if (!G.thrown && G.placed) say(In.touch ? 'tap anywhere to throw a snowball' : 'click anywhere to throw a snowball', 8, 'throw');
-    else if (G.placed == 3 && carried && hypot(K.x, K.z) > 4) say('bring what you found back to the snowman', 6);
+    else if (G.placed == 3 && carried && hypot(K.x, K.z) > 4) say('take it all back to the snowman', 6);
   }
   // ending: the town wakes up
   if (G.stage == 'ending' || G.stage == 'free') {
     const was = G.endT;
     G.endT += dt;
     setDawn(sstep(2.5, 12.5, G.endT));
-    [2, 0, 3].forEach((hi, n) => {
-      const t0 = 1.5 + n * 1.1;
+    [0, 2, 3].forEach((hi, n) => {
+      const t0 = 1.5 + n * 1.25;
       if (was < t0 && G.endT >= t0) { S.chime(NOTES[n + 2], 0.16); S.chime(NOTES[n + 4], 0.09, 0.08); }
       G.houses[hi].glow = max(G.houses[hi].glow, sstep(t0, t0 + 0.7, G.endT));
     });
@@ -446,13 +467,13 @@ export function draw() {
     mul(s.m, trs(T, lerp(s.fx, 0, e), lerp(s.fy, gy + s.y, e) + sin(u * PI) * (0.5 + i * 0.5), lerp(s.fz, 0, e), FACE * e, 0, 0, s.r * (1 + sq), s.r * (1 - sq), s.r * (1 + sq)), u < 1 ? s.rot : I);
     GL.add(MS.ball, s.m);
     if (u >= 1 && i) GL.add(i == 2 ? MS.face : MS.buttons, s.m);
-    if (s.t < 0.6 && s.t + 0.02 > 0.55 && !s.done) { s.done = 1; S.thump(); S.chime(NOTES[i], 0.2); S.chime(NOTES[i + 2], 0.12, 0.09); burstAt(0, gy + s.y - s.r * 0.6, 0, 14, 0.7); if (!i) GL.stamp(0, 0, 0.55, 0.55, 0, 0.6); }
+    if (s.t < 0.6 && s.t + 0.02 > 0.55 && !s.done) { s.done = 1; S.thump(); S.chime(NOTES[i], 0.2); S.chime(NOTES[i + 2], 0.12, 0.09); burstAt(0, gy + s.y - s.r * 0.6, 0, 14, 0.7); if (!i) GL.stamp(0, 0, 0.62, 0.62, 0, 0.95, 4); }
   });
   for (const it of G.items) {
     GL.add(MS[it.type], it.m);
     if (it.st == 0) { const k = 0.5 + sin(G.t * 3 + it.i * 2) * 0.3; GL.halo(it.x, it.y + 0.35, it.z, 0.75, 0.3 * k, 0.24 * k, 0.1 * k, 2); }
   }
-  if (G.fl[3] > 0) { const k = G.fl[3]; GL.halo(G.fl[0], G.fl[1], G.fl[2], 1.5 - k * 0.6, 0.5 * k, 0.55 * k, 0.7 * k, 1.4); G.fl[3] -= G.dt * 3.2; }
+  if (G.fl[3] > 0) { const k = G.fl[3]; GL.halo(G.fl[0], G.fl[1], G.fl[2], 1.9 - k * 0.7, 0.55 * k, 0.6 * k, 0.75 * k, 1.2); G.fl[3] -= G.dt * 3.2; }
   for (const s of G.shots) GL.add(MS.pellet, trs(s.m || (s.m = m4()), s.x, s.y, s.z, s.a, s.a * 0.7, 0, 0.125));
 
   // paper flakes

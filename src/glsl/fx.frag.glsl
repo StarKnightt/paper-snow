@@ -12,6 +12,6 @@ void main() {
     o = vec4(vK.x * smoothstep(1., .45, d));
   } else {
     float d = max(1. - length(vU), 0.);
-    o = vec4(vK.rgb * pow(d, vK.a), 1.);
+    o = vec4(vK.rgb * pow(d, vK.a) * d, 1.);
   }
 }

@@ -134,11 +134,12 @@ function house(g, gw, x, z, yaw, o) {
   g.poly([[-0.43, fl, 0.052], [0.5, fl, 0.052], [0.5, 1.79, 0.052], [-0.43, 1.79, 0.052]], dsh, 0);
   g.poly([[-0.38, fl, 0.07], [0.38, fl, 0.07], [0.38, 1.74, 0.07], [-0.38, 1.74, 0.07]], o.door);
   for (const [a, b, c, e] of [[-0.46, fl, -0.38, 1.82], [0.38, fl, 0.46, 1.82], [-0.38, 1.74, 0.38, 1.82]]) g.poly([[a, b, 0.08], [c, b, 0.08], [c, e, 0.08], [a, e, 0.08]], TRIM);
-  gw.poly([[-0.2, 1.2, 0.078], [0.2, 1.2, 0.078], [0.2, 1.55, 0.078], [-0.2, 1.55, 0.078]], PANE, 0);
+  gw.cc = 0xffe9a0; gw.poly([[-0.2, 1.2, 0.078], [0.2, 1.2, 0.078], [0.2, 1.55, 0.078], [-0.2, 1.55, 0.078]], PANE, 0);
   g.push().move(0.27, 0.98, 0.09).disc(0.04, 6, 0xe2b95a).pop();
   const wx = w / 2 - 0.95;
   win(g, gw, -wx, 1.32, 0.66, 0.86, o.shut, dsh); win(g, gw, wx, 1.32, 0.66, 0.86, o.shut, dsh);
   if (fg) { g.push().move(0.025, h + rh * 0.4 - 0.03, 0.053).disc(0.35, 10, dsh, 0).pop(); g.push().move(0, h + rh * 0.4, 0.066).disc(0.33, 10, TRIM).pop(); gw.push().move(0, h + rh * 0.4, 0.078).disc(0.25, 10, PANE, 0).pop(); }
+  gw.cc = null;
   // porch floor, steps, posts, rail, roof
   g.slab([[-pw / 2, fl, 0], [-pw / 2, fl, pd], [pw / 2, fl, pd], [pw / 2, fl, 0]], 0.1, pc);
   g.box(-pw / 2, -0.5, 0, pw / 2, fl - 0.1, pd - 0.04, shade(pc, 0.78), 'yYz', 0);
