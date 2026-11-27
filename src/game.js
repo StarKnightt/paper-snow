@@ -494,6 +494,11 @@ function updateCam(dt, asp) {
   // pull the camera in rather than let it pass through a house or sit inside a tree
   let free = want;
   for (let i = 1; i <= 10; i++) { const d = (want * i) / 10; if (blocked(C.tx - dir[0] * d, C.ty - dir[1] * d, C.tz - dir[2] * d)) { free = max(2.2, d - want / 10); break; } }
+  // boxed in against a wall (you walked up to a house with the camera on the far side)? swing round to whichever side has room
+  if (play && free < want * 0.62) {
+    const room = (a) => { for (let i = 1; i <= 8; i++) { const d = (want * i) / 8; if (blocked(C.tx - sin(a) * cos(pitch) * d, C.ty - dir[1] * d, C.tz - cos(a) * cos(pitch) * d)) return d; } return want + 1; };
+    for (const k of [0.8, 1.6, 2.4, 3.1]) { const l = room(yaw + k), r = room(yaw - k); if (max(l, r) > free + 0.4) { C.yaw += (l >= r ? 1 : -1) * dt * 3.2; break; } }
+  }
   C.d = free < C.d ? damp(C.d, free, 18, dt) : damp(C.d, free, 2.5, dt);
   let px = C.tx - dir[0] * C.d, py = C.ty - dir[1] * C.d, pz = C.tz - dir[2] * C.d;
   py = max(py, H(px, pz) + 0.45);

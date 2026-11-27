@@ -140,3 +140,52 @@ Critic verdict (fresh critic): **1 major, 8 minor.**
 | 8 | minor | Tree-trunk shadow is a ruler line at dawn; far layer edges break into dashes | Shadows before sunrise are faint as well as soft; layer edges fade with distance |
 | 9 | minor | Camera can back into a pine; two-line hints on landscape phones; boxy burst flash; snowman rests on a point | Camera pulls in for tree boughs as well as walls; hints shortened to one line; rounder flash; the snowman sits deeper in a darker dent |
 
+### Round 5 (last of the loop)
+
+Critic verdict (fresh critic): **0 major, 10 minor.** "No major issues... the final held frame is excellent."
+The loop ended here. The minors worth doing were still fixed afterwards:
+
+| Sev | What the critic saw | What changed |
+|---|---|---|
+| minor | Phone ending pan framed for widescreen; heroes leave the frame | First ending shot on tall screens is closer and pans less, so the snowman stays in view while the houses light |
+| minor | Slits at the roof edges; porch-roof snow a messy stack | Scallops overlap the sheet they hang from; one clean sheet of snow on porch roofs |
+| minor | Burst opens with a glow blob; ball in flight hard to see | Fainter flash, bigger snowball |
+| minor | Near-camera flakes can be as big as the kid | Flakes shrink away as they near the lens |
+| minor | Door plainer than the windows | Sunk panels, amber pane |
+| minor | Tracker strip small on desktop, unfound icons nearly invisible | Larger strip, darker unfound icons |
+| left | Pond the least paper-like surface; big walls perfectly flat; small ball hidden when pushed dead ahead | Left as they are: the pond is meant to read as a glossy sheet, and warping walls is beyond a realism-4 diorama |
+
+## After the loop: additions from playtesting
+
+Asked for after the user played it. Everything else was left as it was.
+
+- **Mouse lock.** Clicking the game locks the mouse and it turns the camera freely; Esc releases it.
+  A small tag says "click to lock mouse, Esc to release" until it is locked (and for a few seconds
+  after). Dragging still works when the mouse is not locked. Phone controls are unchanged.
+- **Aiming.** Hold right-click: red paper beads trace the arc from the kid's hand, and a paper ring
+  lies on the snow where the snowball will land. It is recomputed every frame. Release, or
+  left-click, to throw. A snowball's flight is now one closed-form arc, and the same function draws
+  the preview, so they cannot differ: the play-test measures the landing 0.0 cm from the ring.
+  Without aiming, left-click throws at a small crosshair in the middle of the screen. On phones a
+  **throw** button does the same: hold, drag to move the ring, let go.
+- **Camera.** After the camera is placed each frame, the kid's feet and hat are projected; if either
+  would leave the screen the view is tipped until both fit. The camera no longer squeezes in for
+  posts and the mailbox, only for walls and tree boughs. The play-test samples it throughout:
+  whole on screen in every sampled frame on all three sizes. The title shot now includes the kid
+  and the dog, and in the ending the kid walks to a mark beside the snowman.
+- **The yellow house.** Its porch can be walked on and the front door is a real hinged door over a
+  doorway cut in the wall: it swings open as you come up the steps. Through it is a paper-theatre
+  room seen from where its fourth wall would be: fireplace with paper flames and flickering light,
+  armchair, rug, a mug of cocoa that steams, bunting, a lamp, and the snowman's hat on a peg (the
+  hat pickup moved here). The dog comes in and sits by the fire. You leave by the same door.
+- **Sledding.** A paper sled waits at the top of the hill. E (or a tap on it, or the button) gets
+  you on; it slides under gravity along the real slope, steers left and right, sprays flakes,
+  presses two runner tracks into the snow, and the dog tears after it. When it has all but stopped
+  you step off and the sled stays where it is.
+
+Measured on the RTX 4060 with all of this in: 0.8 ms per frame at 1920x1080 (0.9 ms at sunrise
+with birds), 1.6 ms at 2560x1440, 0.5 ms at a phone's 780x1688. In a visible vsynced 1080p window
+over 12 s of play: 200 fps, median 5.0 ms, worst 5.2 ms, 0 of 2400 frames over the 16.7 ms budget.
+(An earlier run showed stray 1000 ms frames; those were Chrome throttling the covered test window,
+confirmed by turning that throttling off.)
+

@@ -82,6 +82,8 @@ export function updateUI(muted) {
   if (In.joy) { const j = $('#joy'); j.style.cssText = `display:block;left:${In.joy.x}px;top:${In.joy.y}px`; j.firstChild.style.transform = `translate(${In.joy.dx}px,${In.joy.dy}px)`; } else if ($('#joy').style.display) $('#joy').style.display = '';
   if (sig == last) return;
   last = sig;
+  // the end card has buttons to click, so give the mouse back
+  if (G.card && document.pointerLockElement) document.exitPointerLock();
   body.className = `${G.stage}${In.touch ? ' touch' : ''}${G.card ? ' card' : ''}${muted ? ' muted' : ''}${In.locked ? ' locked' : ''}${lh ? ' lh' : ''}${G.in ? ' in' : ''}${G.sled.on ? ' sled' : ''}${In.aim ? ' aim' : ''}${keepCls}`;
   $('.go span').textContent = In.touch ? 'tap to play' : 'click to play';
   const tags = document.querySelectorAll('#bar i');

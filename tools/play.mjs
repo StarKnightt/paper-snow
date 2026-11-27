@@ -241,7 +241,7 @@ await wait(5000 / speed + 300); await snap('ending-sunrise');
 await page.waitForFunction(() => window.__ps.G.card, null, { timeout: 30000 });
 await page.evaluate(() => { window.__ps.G.ts = 1; });
 await wait(2200); await snap('end-card');
-if (!phone) { await page.evaluate(() => document.exitPointerLock()); await wait(150); }
+if (!phone) await check(!(await state()).locked, 'the mouse is given back when the end card appears, so its buttons can be clicked');
 const kb = await page.locator('#keep').boundingBox();
 await tapAt(kb.x + kb.width / 2, kb.y + kb.height / 2);
 await wait(2500);
