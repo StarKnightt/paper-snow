@@ -18,7 +18,17 @@ pines, frozen pond, mailbox, streetlamp), leaves footprints, rolls three snowbal
 finds a carrot, two sticks and a hat, throws snowballs that burst into paper flakes for a paper dog,
 and when the snowman is finished the town wakes: windows light, paper birds fly, the sun comes over
 the hill, then a soft end card. Style target: handmade papercraft, **not** photoreal (realism 4/10).
-Controls: WASD + mouse on desktop, thumb-stick + tap on phones.
+
+Also in the game: the hat hangs on a peg inside the yellow house (walk up to its front door, it opens,
+and inside is a small warm paper room with a fireplace and a mug of cocoa; walk out the same door),
+and there is a sled at the top of the hill to ride down.
+
+Controls on desktop: WASD; click the game to lock the mouse and move it to look (Esc releases, dragging
+also works); left-click throws at a small crosshair in the middle; hold right-click to aim, which shows
+a dotted arc and a ring where the snowball will land, and release (or left-click) to throw; E packs a
+snowball, lets go of it, or gets on and off the sled. On phones: left thumb walks, drag to look, tap to
+throw, hold the **throw** button and drag to aim, the round button packs / rides. The kid should be
+whole on screen at all times, never cut off at the bottom.
 
 ## Tools (run from the project root, `F:\paper-snow`)
 
@@ -32,6 +42,8 @@ everything they open. Run them one at a time. Use `pnpm`, never `npm`.
 - `node tools/shots.mjs --tag <tag> [--cams hero,wide,ground,away,motion,houses,pond,hill,close] [--query at=end] [--hud] [--mobile --size 390x844] [--slowmo]`
   takes fixed-camera shots into `.check/<tag>-<cam>.png`. Without `--query` it is the blue hour before
   sunrise; `--query at=end` is the finished town at sunrise; `--query at=built` has the snowman stacked;
+  `--query at=in` is inside the yellow house, `--query at=door` stands in front of its porch and
+  `--query at=sled` stands by the sled (use `--cams game` with these to get the real play camera);
   `--query at=card` shows the end card (add `--hud`); `--query title` with `--hud` shows the title.
   `--slowmo` adds eight quarter-speed frames of the kid walking.
 - `node tools/sheet.mjs --out .check/<name>.jpg --cols 2 <image> <image> ...` lays any images side by

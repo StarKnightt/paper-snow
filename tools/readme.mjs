@@ -19,7 +19,8 @@ fs.writeFileSync(path.join(ROOT, 'README.md'), `# Paper Snow
 
 The morning after the first snow, in a little town made entirely of paper. You are a paper kid in a
 red scarf. Walk around and leave footprints, roll three snowballs into a snowman, find him a carrot,
-two sticks and a hat, and throw snowballs for the paper dog to chase. When the snowman is finished,
+two sticks and a hat, throw snowballs for the paper dog to chase, warm up by the fire at home
+and ride the sled down the hill. When the snowman is finished,
 the town wakes up: windows light, paper birds fly, and the sun comes over the hill.
 
 The whole game is **one HTML file of ${raw} KB** (${gz} KB over the wire). It downloads no images,
@@ -31,14 +32,20 @@ page opens, and every sound, from the crunch of the snow to the music box, is sy
 | | Computer | Phone |
 |---|---|---|
 | Walk | \`W\` \`A\` \`S\` \`D\` or the arrow keys | left thumb, anywhere on the left of the screen |
-| Look around | drag the mouse | drag anywhere else |
-| Throw a snowball | click where you want it | tap where you want it |
-| Pack a snowball / let go of it | \`E\` or \`Space\` | the round button |
+| Look around | click the game to lock the mouse, then just move it (\`Esc\` releases it). Dragging also works | drag anywhere else |
+| Throw a snowball | left-click: it goes to the small crosshair in the middle | tap where you want it |
+| Aim a throw | hold right-click: a dotted arc and a ring show where it will land. Let go, or left-click, to throw | hold the **throw** button, drag to move the ring, let go |
+| Pack a snowball / let go of it | \`E\` or \`Space\` | the round **pack** button |
+| Ride the sled | \`E\` next to it, \`A\` / \`D\` to steer, \`E\` to hop off | tap the sled (or the button), steer with the left thumb |
 | Zoom | mouse wheel | |
 | Sound on or off | \`M\` | the speaker button |
 
 Walk into a snowball to take hold of it, then keep walking: it grows as it rolls. When it is big
 enough, roll it to the ring of confetti in the middle of town.
+
+Things to find: a carrot, two sticks, and the hat, which is hanging on its peg inside the yellow
+house. Walk up to its front door and it opens; walk back out the same way. There is also a sled at
+the top of the little hill.
 
 For recording: add \`?hud=0\` to hide everything on screen, \`?cam=hero\` for a fixed beauty shot,
 and \`?at=end\` to jump to the finished town at sunrise.

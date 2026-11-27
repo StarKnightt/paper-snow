@@ -1,6 +1,6 @@
 // All sound is made here from oscillators and noise: wind, crunchy steps, the dog, and a music box
 // whose arrangement fills in as the snowman is built.
-let ac, out, wet, noiseBuf, windG, windF, meter, next = 0, step = 0, muted = false, endT = 0;
+let ac, out, wet, noiseBuf, windG, windF, slideG, meter, next = 0, step = 0, muted = false, endT = 0;
 export const A = { level: 0, on: false };
 
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -39,6 +39,11 @@ export function startAudio() {
   for (const [f, depth, target] of [[0.071, 130, windF.frequency], [0.113, 0.02, windG.gain]]) {
     const l = ac.createOscillator(), g = ac.createGain(); l.frequency.value = f; g.gain.value = depth; l.connect(g).connect(target); l.start();
   }
+  // the hiss of sled runners: silent until you ride
+  const ss = ac.createBufferSource(), sf = ac.createBiquadFilter(); ss.buffer = noiseBuf; ss.loop = true;
+  sf.type = 'bandpass'; sf.frequency.value = 1500; sf.Q.value = 0.5;
+  slideG = ac.createGain(); slideG.gain.value = 0;
+  ss.connect(sf).connect(slideG).connect(out); ss.start();
   next = ac.currentTime + 0.4; step = 0;
   A.on = true;
 }
@@ -92,10 +97,11 @@ function burst(freq, q, vol, dur, type = 'bandpass', t = ac.currentTime, f2 = 0)
   s.connect(f).connect(g).connect(out);
   s.start(t, Math.random()); s.stop(t + dur + 0.05);
 }
-// a footstep in snow: a soft press followed by a short squeaky crunch. On ice it is a light tap
+// a footstep in snow: a soft press followed by a short squeaky crunch. On ice it is a light tap, on floorboards a knock
 export function stepSound(ice, vol = 1) {
   if (!ac) return;
   const t = ac.currentTime, v = vol * (0.8 + Math.random() * 0.4);
+  if (ice == 2) { burst(170 + Math.random() * 50, 1.5, 0.2 * v, 0.07, 'lowpass', t); burst(1100, 2, 0.03 * v, 0.03, 'bandpass', t); return; }
   if (ice) { burst(2600 + Math.random() * 800, 2.5, 0.05 * v, 0.05, 'bandpass', t); return; }
   burst(520 + Math.random() * 160, 0.7, 0.13 * v, 0.11, 'lowpass', t);
   for (let i = 0; i < 3; i++) burst(1500 + Math.random() * 1400, 3.5, 0.045 * v, 0.035, 'bandpass', t + 0.02 + i * 0.022 + Math.random() * 0.008);
@@ -103,6 +109,17 @@ export function stepSound(ice, vol = 1) {
 export function rollSound(vol) { if (ac) burst(260 + Math.random() * 180, 0.8, 0.07 * vol, 0.12, 'lowpass'); }
 export function throwSound() { if (ac) burst(500, 1.2, 0.07, 0.2, 'bandpass', ac.currentTime, 2200); }
 export function puffSound(vol = 1) { if (ac) { burst(1400, 0.6, 0.16 * vol, 0.2, 'lowpass', ac.currentTime, 300); burst(5200, 1.5, 0.04 * vol, 0.12); } }
+export function slide(v) { if (slideG) slideG.gain.setTargetAtTime(Math.min(0.11, v * 0.014), ac.currentTime, 0.08); }
+export function indoors(on) { if (windG) windG.gain.setTargetAtTime(on ? 0.006 : 0.035, ac.currentTime, 0.3); }
+export function crackle() { if (ac) burst(2200 + Math.random() * 2600, 3, 0.035 + Math.random() * 0.03, 0.03, 'bandpass'); }
+export function creak() {
+  if (!ac) return;
+  const t = ac.currentTime, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(215, t + 0.28);
+  f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 4;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.05); g.gain.linearRampToValueAtTime(0, t + 0.32);
+  o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + 0.35);
+}
 export function thump() {
   if (!ac) return;
   const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();

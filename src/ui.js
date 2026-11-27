@@ -1,6 +1,6 @@
 // Everything drawn over the scene is cut paper too: the title, the progress tags, hints, touch controls, the end card.
 import { rng } from './math.js';
-import { In } from './input.js';
+import { In, aimButton } from './input.js';
 
 const $ = (s) => document.querySelector(s);
 const R = rng(5);
@@ -44,7 +44,7 @@ const cut = (n = 7, j = 2.2) => {
   return `polygon(${p.join(',')})`;
 };
 
-let last = '', G, cb, keepCls = '';
+let last = '', G, cb, keepCls = '', fadeA = 0;
 export function initUI(game, on) {
   G = game; cb = on;
   const ui = document.createElement('div');
@@ -55,6 +55,10 @@ export function initUI(game, on) {
 <div id="hint"><div class="cut"></div></div>
 <button id="snd" aria-label="sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg></button>
 <button id="act" aria-label="pack a snowball"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg><b>pack</b></button>
+<button id="thr" aria-label="hold to aim, let go to throw"><svg viewBox="0 0 24 24"><circle cx="17" cy="7" r="4.5"/><path d="M3 20c3-7 6-9 10-10" fill="none" stroke-width="2" stroke-dasharray="1 3.2" stroke-linecap="round"/></svg><b>throw</b></button>
+<div id="xh"></div>
+<div id="lock"><div class="cut">click to lock mouse, Esc to release</div></div>
+<div id="fade"></div>
 <div id="joy"><i></i></div>
 <div id="card"><div class="cut"><div class="lock sm">${word('PAPER')}${word('SNOW')}</div><p class="gm">good morning.</p><p>the whole town is awake.</p><div class="row"><button id="keep">keep playing</button><button id="again">start over</button></div></div></div>`;
   document.body.appendChild(ui);
@@ -65,21 +69,25 @@ export function initUI(game, on) {
   $('#again').onclick = () => location.reload();
   // the pack button is a thumb target; act on press, not on release
   $('#act').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); In.act = 1; });
+  aimButton($('#thr'));
   for (const b of ui.querySelectorAll('button')) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 }
 
 export function updateUI(muted) {
   const body = document.body, items = G.items.map((it) => it.st > 0 ? (it.st == 3 ? 2 : 1) : 0);
-  const sig = [G.stage, G.placed, items, G.hint, G.card, In.touch, muted, G.ball ? G.ball.ready : 0, G.ball ? G.ball.grab : 0].join('|');
+  if (G.fadeA != fadeA) $('#fade').style.opacity = fadeA = G.fadeA;
+  // the mouse hint shows until the mouse is locked, and for a few seconds after so the Esc half is read too
+  const play = G.stage == 'play' || G.stage == 'free', lh = !In.touch && play && (!In.locked || performance.now() - In.lockT < 4500);
+  const sig = [G.stage, G.placed, items, G.hint, G.card, In.touch, muted, G.ball ? G.ball.ready : 0, G.ball ? G.ball.grab : 0, In.locked, lh, G.in, G.sled.on, G.near, In.aim].join('|');
   if (In.joy) { const j = $('#joy'); j.style.cssText = `display:block;left:${In.joy.x}px;top:${In.joy.y}px`; j.firstChild.style.transform = `translate(${In.joy.dx}px,${In.joy.dy}px)`; } else if ($('#joy').style.display) $('#joy').style.display = '';
   if (sig == last) return;
   last = sig;
-  body.className = `${G.stage}${In.touch ? ' touch' : ''}${G.card ? ' card' : ''}${muted ? ' muted' : ''}${keepCls}`;
+  body.className = `${G.stage}${In.touch ? ' touch' : ''}${G.card ? ' card' : ''}${muted ? ' muted' : ''}${In.locked ? ' locked' : ''}${lh ? ' lh' : ''}${G.in ? ' in' : ''}${G.sled.on ? ' sled' : ''}${In.aim ? ' aim' : ''}${keepCls}`;
   $('.go span').textContent = In.touch ? 'tap to play' : 'click to play';
   const tags = document.querySelectorAll('#bar i');
   tags.forEach((t, i) => { t.className = i < 3 ? (i < G.placed ? 'done' : i == G.placed && G.ball && G.ball.ready ? 'have' : '') : ['', 'have', 'done'][items[i - 3]]; });
   const h = $('#hint');
   if (G.hint) { h.firstChild.textContent = G.hint; h.className = 'on'; } else h.className = '';
-  $('#act').disabled = G.placed > 2;
-  $('#act b').textContent = G.ball && G.ball.grab ? 'let go' : 'pack';
+  $('#act').disabled = G.placed > 2 && !G.near && !G.sled.on;
+  $('#act b').textContent = G.sled.on ? 'hop off' : G.near ? 'ride' : G.ball && G.ball.grab ? 'let go' : 'pack';
 }

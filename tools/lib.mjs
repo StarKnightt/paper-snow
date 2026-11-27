@@ -44,7 +44,7 @@ export async function launch({ headed = false } = {}) {
     channel: 'chrome',
     headless: !headed,
     args: ['--use-angle=d3d11', '--use-gl=angle', '--enable-gpu', '--enable-gpu-rasterization', '--ignore-gpu-blocklist', '--force_high_performance_gpu',
-      '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'],
+      '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion'],
   });
   // keep the machine usable: below-normal priority for the whole browser tree
   try { os.setPriority(browser.process?.()?.pid ?? 0, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}

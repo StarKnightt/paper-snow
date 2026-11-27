@@ -94,6 +94,23 @@ export function makeActors(GL) {
     g.tube(0.17, 0.185, 0.02, 0.26, 10, 0x2e3040, 1, 1).tube(0.29, 0.17, 0.02, 0.02, 10, 0x2e3040).tube(0.29, 0.17, 0.0, 0.0, 10, 0x25262f);
     g.tube(0.176, 0.18, 0.03, 0.09, 10, 0xc8423b);
   });
+  // ---- a paper sled: red runners that curl up at the front, a slatted deck, a loop of rope
+  MS.sled = mk(54, (g) => {
+    for (const s of [-1, 1]) {
+      g.box(s * 0.2 - 0.02, 0, -0.42, s * 0.2 + 0.02, 0.05, 0.36, 0xc8423b);
+      g.poly([[s * 0.2, 0, 0.36], [s * 0.2, 0.05, 0.36], [s * 0.2, 0.2, 0.52], [s * 0.2, 0.26, 0.47], [s * 0.2, 0.12, 0.42]], 0xc8423b);
+      for (const z of [-0.3, 0.22]) g.box(s * 0.2 - 0.015, 0.05, z - 0.02, s * 0.2 + 0.015, 0.13, z + 0.02, 0x9c342f);
+    }
+    g.mat = 1;
+    for (let i = 0; i < 4; i++) g.box(-0.24 + i * 0.125, 0.13, -0.4, -0.135 + i * 0.125, 0.155, 0.34, i % 2 ? 0xb98a5e : 0xa67a50);
+    g.mat = 0;
+    g.poly([[-0.2, 0.24, 0.5], [0.2, 0.24, 0.5], [0.2, 0.21, 0.5], [-0.2, 0.21, 0.5]], 0xf1e6cf, 0);
+  });
+  // ---- aiming: beads along the arc of the throw, and a paper ring where it will land
+  MS.dot = mk(55, (g) => g.ball(1, 0xd8473f, 0, 0.12), 0);
+  MS.ring = mk(56, (g) => { g.tube(0.47, 0.34, 0, 0, 16, 0xd8473f, 1, 0, -1).tube(0.09, 0, 0.004, 0.004, 8, 0xd8473f); g.tube(0.34, 0.24, 0.002, 0.002, 16, 0xf6efe0); }, 0.01);
+  // ---- a flame for the fireplace
+  MS.flame = mk(57, (g) => { g.em = 1; g.cc = 0xffe9a0; g.poly([[-0.11, 0, 0], [0.11, 0, 0], [0.14, 0.12, 0], [0.06, 0.3, 0], [0, 0.44, 0], [-0.07, 0.27, 0], [-0.14, 0.1, 0]], 0xf07a1c, 0); }, 0);
   // ---- instanced bits
   const quad = new Geo(1);
   for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { quad.mat = v; quad.v([u, v, 0], [0, 0, 1], u, 0xffffff); }
@@ -114,7 +131,7 @@ export function makeActors(GL) {
 // ---- posing. Angles: a limb hangs down from its pivot; negative rx swings it forward.
 export function drawKid(GL, k) {
   const m = KM, hy = 0.27 + k.bob;
-  trs(m[0], k.x, k.y + k.jump, k.z, k.h);
+  trs(m[0], k.x, k.y + k.jump, k.z, k.h, k.pitch);
   mul(m[1], m[0], trs(T, 0, hy, 0, k.twist, k.lean, k.roll, 1, 1 + k.breath, 1));
   GL.add(MS.body, m[1]);
   mul(m[2], m[1], trs(T, 0, 0.4, 0, k.hy, k.hx, 0)); GL.add(MS.head, m[2]);
