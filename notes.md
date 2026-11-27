@@ -81,3 +81,27 @@ landscape; every complaint was about paper, light and feedback.
 Also fixed after the play-test bot caught it: pushing the stick backwards used to drop the snowball
 without saying so. Letting go is now the same button as packing ("let go" on phones).
 
+### Round 2
+
+Critic verdict (a fresh critic, not shown round 1): **4 major, 9 minor.** All play-throughs passed.
+
+| # | Sev | What the critic saw | What changed |
+|---|---|---|---|
+| 1 | major | Pond is "glitchy static" up close and vanishes at sunrise; no cut edge | The fibre relief was feeding the reflection. The pond is now a clean blue glossy sheet tucked under a cut lip of snow that shadows the ice; crisper bank |
+| 2 | major | End card covers the snowman on desktop and landscape | On wide screens the card sits bottom-left and the ending camera tilts down so the scene is above it; compact card on landscape phones |
+| 3 | major | Grain is long looping pen lines and blotches, "scratched ice", not paper (`paper-01`) | Fibres rewritten again: one short straight fibre per cell at a random angle, some pale and some dark, plus fine pulp grain and rare flecks. Relief removed (it also caused the stair-stepping at distance) |
+| 4 | major | Sunrise is washed out, sun is a lemon disc, no warm/cool contrast (`street-02`, `street-03`) | Hot orange key light against blue fill, deeper sky, orange-pink horizon band, orange-gold card sun on a paler disc, darker fog |
+| 5 | minor | Phone ending shows no town | The ending camera watches the windows come on, then pans to the hill for the sun |
+| 6 | minor | Lit windows are a flat fill | Panes are hottest in the middle and amber at the frame |
+| 7 | minor | Fence reads as frosted stone | Slim posts with round snow caps, a blob of snow on every picket, warmer white |
+| 8 | minor | Kid looks bald from behind | Hair round the back and sides, cut in a fringe |
+| 9 | minor | Dog and boots have wood grain | Gone with the old fibre pattern |
+| 10 | minor | One clip-art snowflake | Each flake is cut differently (spoke width, barbs, lacy hexagon plate, tips) and is lit as white paper |
+| 11 | minor | Dark slits between clapboards | A solid sheet behind the boards, so the gap is a shadow, not a hole |
+| 12 | minor | Blue-hour shadows cobalt and razor sharp | Weaker key before sunrise and a wider, nine-tap soft shadow that tightens as the sun comes up |
+| 13 | minor | Burst fades instead of settling; hat goes tan; smoke faint; kid tips over when starting; pines identical; empty lower screen on phones | Flakes now land and lie on the snow for a few seconds; rim light respects the paper colour; darker, wider smoke curls; lean halved; pines vary in tiers, girth and height; portrait camera sits closer and aims higher |
+
+Measured after this round (RTX 4060, whole frame including GPU finish): 0.7 ms at 1920x1080,
+1.3 ms at 2560x1440, 0.4 ms at a phone's 780x1688. The play-test now also asserts that the audio
+context is running and that the loudest sample is audible and below clipping (0.36 to 0.41).
+

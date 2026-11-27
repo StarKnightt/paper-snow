@@ -28,6 +28,11 @@ export function makeActors(GL) {
       g.push().move(s * 0.118, 0.115, 0.15, s * 0.6).disc(0.034, 7, 0xee9d97, 0).pop();      // cheeks
     }
     g.push().move(0, 0.105, 0.187).poly([[-0.035, 0, 0], [0.035, 0, 0], [0.02, -0.028, 0], [-0.02, -0.028, 0]], 0x9a4a4a, 0).pop();   // smile
+    // hair round the back and sides, cut in a fringe, so the back of the head is not bare
+    for (let i = 0; i < 9; i++) {
+      const w = (TAU - 2.3) / 9, a0 = 1.15 + i * w, a1 = a0 + w, P = (a, r, y) => [sin(a) * r, y, cos(a) * r];
+      g.poly([P(a0, 0.2, 0.26), P(a1, 0.2, 0.26), P(a1, 0.196, 0.06 + (i % 2) * 0.035), P(a0, 0.196, 0.06 + ((i + 1) % 2) * 0.035)], 0x5c3f2c, 0b100);
+    }
     g.tube(0.205, 0.205, 0.235, 0.3, 9, CREAM, 1);                    // hat brim
     g.tube(0.2, 0.16, 0.3, 0.4, 9, RED).tube(0.16, 0.06, 0.4, 0.475, 9, RED, 1, 1);
     g.push().move(0, 0.51, 0).ball(0.06, 0xf6f4f0, 1, 0.12).pop();    // pom-pom
@@ -45,8 +50,9 @@ export function makeActors(GL) {
   // ---- the dog: a little orange-and-white paper shiba
   const FUR = 0xd28a48, WHITE = 0xf5efe6;
   MS.dbody = mk(31, (g) => {
-    g.box(-0.105, 0, -0.25, 0.105, 0.2, 0.22, { o: FUR, y: WHITE });
-    g.poly([[-0.09, 0.02, 0.225], [0.09, 0.02, 0.225], [0.07, 0.15, 0.225], [-0.07, 0.15, 0.225]], WHITE);    // chest
+    g.push().move(0, 0.1, 0, 0, PI / 2).tube(0.098, 0.12, -0.25, 0.22, 8, FUR, 1, 3).pop();                  // a rolled tube, wider at the chest
+    g.push().move(0, 0.085, 0.224).disc(0.1, 8, WHITE, 0, 0.085).pop();                                      // white bib
+    g.poly([[-0.07, 0.012, -0.2], [0.07, 0.012, -0.2], [0.085, 0.012, 0.2], [-0.085, 0.012, 0.2]], WHITE, 0);   // belly
     g.push().move(0, 0.1, 0.15, 0, PI / 2).tube(0.125, 0.125, 0, 0.045, 8, 0xc8423b).pop();                     // collar
   });
   MS.dhead = mk(32, (g) => {
@@ -95,7 +101,7 @@ export function makeActors(GL) {
   // chimney smoke: a strip of paper curled round a pencil
   MS.curl = GL.batch(mk(61, (g) => {
     const n = 26, P = (i) => { const t = i / n, a = t * 9.5, r = 0.1 + t * 0.2; return [cos(a) * r, t * 0.75, sin(a) * r]; };
-    for (let i = 0; i < n; i++) { const a = P(i), b = P(i + 1), w = 0.11 + (i / n) * 0.05; g.poly([a, b, [b[0], b[1] + w, b[2]], [a[0], a[1] + w, a[2]]], 0xe9e6ee, 0b0101); }
+    for (let i = 0; i < n; i++) { const a = P(i), b = P(i + 1), w = 0.15 + (i / n) * 0.06; g.poly([a, b, [b[0], b[1] + w, b[2]], [a[0], a[1] + w, a[2]]], 0xd3cfe2, 0b0101); }
   }, 0.004), 24);
   // paper birds: one folded wing, drawn twice per bird
   MS.wing = GL.batch(mk(62, (g) => {

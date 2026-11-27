@@ -184,7 +184,7 @@ export function initGL(cv, low) {
       gl.uniform3fv(u('uGndC'), E.gndC); gl.uniform3fv(u('uFogC'), E.fogC); gl.uniform3fv(u('uCam'), E.cam);
       gl.uniform3fv(u('uSkyA'), E.skyA); gl.uniform3fv(u('uSkyB'), E.skyB); gl.uniform3fv(u('uSunG'), E.sunG);
       gl.uniform4fv(u('uPL'), E.pl); gl.uniform3fv(u('uPC'), E.pc);
-      gl.uniform4f(u('uQ'), E.fog, E.exp, 1 / SH, E.t);
+      gl.uniform4f(u('uQ'), E.fog, E.exp, 1 / SH, E.soft);
       gl.uniform1f(u('uTs'), 1 / TR);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T2, shTex); gl.uniform1i(u('uSh'), 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(T2, trTex); gl.uniform1i(u('uTr'), 1);

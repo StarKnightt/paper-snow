@@ -4,7 +4,7 @@ import { Geo, shade, mixc } from './geo.js';
 import { sin, cos, PI, TAU, hypot, atan2, exp, min, max, abs, clamp, lerp, sstep, noise, fbm, rng, tp } from './math.js';
 
 export const SNOW = 0xeef2f9, TRIM = 0xf1ebdf, KRAFT = 0x8b6b4e;
-const PANE = 0xffa53a;
+const PANE = 0xf48a1e;
 export const POND = [-7, 11, 5.6, 4.1, 0.35];   // x, z, radii, turn
 export const HILL = [18, -5];
 export const START = [2.5, 9.5];
@@ -30,7 +30,7 @@ export function pondD(x, z) {
 export function H(x, z) {
   let h = raw(x, z);
   for (const p of pads) h = lerp(p[3], h, sstep(p[2], p[2] + 3.2, hypot(x - p[0], z - p[1])));
-  return lerp(-0.2, h, sstep(0.9, 1.4, pondD(x, z)));
+  return lerp(-0.2, h, sstep(1.0, 1.3, pondD(x, z)));
 }
 
 // ---- things you bump into: circles {x,z,r} and turned boxes {x,z,hw,hd,c,s}
@@ -86,7 +86,9 @@ function roof(g, ry, hs, L, rh, y, col) {
 // clapboard wall from a to b (points on the ground plan), n = outward direction. gh > 0 adds a gable on top
 function wall(g, a, b, n, y0, y1, col, gh = 0) {
   const P = (t, y, o) => [a[0] + (b[0] - a[0]) * t + n[0] * o, y, a[1] + (b[1] - a[1]) * t + n[1] * o];
-  const top = y1 + gh;
+  const top = y1 + gh, bk = shade(col, 0.45);
+  g.poly([P(0, y0, -0.004), P(1, y0, -0.004), P(1, y1, -0.004), P(0, y1, -0.004)], bk, 0);
+  if (gh) g.poly([P(0, y1, -0.004), P(1, y1, -0.004), P(0.5, top, -0.004)], bk, 0);
   for (let y = y0; y < top - 0.02; y += 0.3) {
     const y2 = min(y + 0.3, top), s0 = y <= y1 ? 0 : ((y - y1) / gh) * 0.5, s1 = y2 <= y1 ? 0 : ((y2 - y1) / gh) * 0.5;
     g.poly([P(s0, y, 0.045), P(1 - s0, y, 0.045), P(1 - s1, y2, 0), P(s1, y2, 0)], col, 1);
@@ -95,7 +97,7 @@ function wall(g, a, b, n, y0, y1, col, gh = 0) {
 // a window on the wall the current frame faces: lit pane goes to the glow mesh, frame and shutters to the town
 function win(g, gw, cx, cy, ww, wh, shut) {
   const x0 = cx - ww / 2, x1 = cx + ww / 2, y0 = cy - wh / 2, y1 = cy + wh / 2, f = 0.07;
-  gw.poly([[x0, y0, 0.05], [x1, y0, 0.05], [x1, y1, 0.05], [x0, y1, 0.05]], PANE, 0);
+  gw.cc = 0xffe9a0; gw.poly([[x0, y0, 0.05], [x1, y0, 0.05], [x1, y1, 0.05], [x0, y1, 0.05]], PANE, 0); gw.cc = null;
   for (const s of [-1, 1]) gw.poly([[cx + s * ww / 2, y1, 0.054], [cx + s * ww * 0.08, y1, 0.054], [cx + s * ww * 0.3, cy + wh * 0.05, 0.054], [cx + s * ww / 2, y0 + wh * 0.12, 0.054]], 0xd9641f, 0);
   const z = 0.066;
   for (const [a, b, c, d] of [[x0 - f, y1, x1 + f, y1 + f], [x0 - f, y0 - f, x1 + f, y0], [x0 - f, y0, x0, y1], [x1, y0, x1 + f, y1], [cx - 0.02, y0, cx + 0.02, y1], [x0, cy - 0.02, x1, cy + 0.02]])
@@ -168,11 +170,11 @@ function house(g, gw, x, z, yaw, o) {
 // pleated paper pine: stacked folded cones, each with snow on its upper half
 const GREENS = [0x2c6650, 0x377556, 0x265a4c, 0x336b4d];
 function pine(g, x, z, s) {
-  const tiers = s > 1.05 ? 4 : 3, n = 7 + (R() * 3 | 0);
+  const tiers = 3 + (R() * 3 | 0), n = 7 + (R() * 3 | 0), slim = R.r(0.74, 1.12), step = (2.25 * R.r(0.92, 1.3)) / tiers;
   g.push().move(x, H(x, z) - 0.05, z, R() * TAU, R.r(-0.05, 0.05), R.r(-0.05, 0.05), s);
   g.mat = 1; g.tube(0.14, 0.11, 0, 0.8, 6, KRAFT, 1, 0, 0); g.mat = 0;
   for (let i = 0; i < tiers; i++) {
-    const yb = 0.5 + i * 0.74, r = 1.28 - i * (0.92 / tiers) * 1.1, h = 1.3 - i * 0.06, col = GREENS[(i + n) % 4], t = R.r(0.4, 0.55);
+    const yb = 0.5 + i * step, r = (1.28 - i * (0.98 / tiers)) * slim, h = step * 1.8 - i * 0.04, col = GREENS[(i + n) % 4], t = R.r(0.4, 0.55);
     g.push().move(0, 0, 0, R() * 0.3);
     g.tube(r, 0, yb, yb + h, n, col, 0.6, 0, 1);
     g.tube(r * (1 - t) * 1.07, 0, yb + h * t, yb + h + 0.03, n, SNOW, 0.6);
@@ -208,19 +210,19 @@ function bareTree(g, x, z) {
   circle(x, z, 0.3);
 }
 function fence(g, xa, za, xb, zb) {
-  const L = hypot(xb - xa, zb - za), yaw = atan2(za - zb, xb - xa), n = round2(L / 0.2), col = 0xf3eee2;
+  const L = hypot(xb - xa, zb - za), yaw = atan2(za - zb, xb - xa), n = round2(L / 0.2), col = 0xf7f1e3;
   let prev;
   for (let i = 0; i <= n; i++) {
     const t = i / n, x = lerp(xa, xb, t), z = lerp(za, zb, t), y = H(x, z) - 0.04, post = i % 8 == 0 || i == n;
     g.push().move(x, y, z, yaw + R.r(-0.06, 0.06), 0, R.r(-0.035, 0.035));
     if (post) {
-      g.box(-0.065, 0, -0.065, 0.065, 0.78, 0.065, col, 'y');
-      g.tube(0.11, 0, 0.78, 0.9, 4, SNOW, 1, 0, 0);
+      g.box(-0.05, 0, -0.05, 0.05, 0.78, 0.05, col, 'y');
+      g.push().move(0, 0.8, 0).ball(0.085, SNOW, 0, 0.12, 0.62).pop();
     } else {
       const h = R.r(0.6, 0.67);
       for (const z of [0.045, 0.015]) g.poly([[-0.062, 0, z], [0.062, 0, z], [0.062, h - 0.08, z], [0, h, z], [-0.062, h - 0.08, z]], col);
       g.box(-0.062, 0, 0.015, 0.062, h - 0.08, 0.045, 0xe4dccb, 'zZyY');
-      g.poly([[-0.07, h - 0.1, 0.05], [0.07, h - 0.1, 0.05], [0.045, h - 0.035, 0.05], [0, h + 0.03, 0.05], [-0.045, h - 0.035, 0.05]], SNOW, 0);
+      g.push().move(0, h - 0.02, 0.03).ball(0.052, SNOW, 0, 0.15, 0.75).pop();
     }
     g.pop();
     if (prev) for (const ry of [0.22, 0.47]) g.poly([[prev[0], prev[1] + ry, prev[2]], [x, y + ry, z], [x, y + ry + 0.07, z], [prev[0], prev[1] + ry + 0.07, prev[2]]], shade(col, 0.93), 0b0101);
@@ -335,12 +337,15 @@ export function makeWorld(GL) {
   }
   // frozen pond
   const pg = new Geo(4), ring = [];
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * TAU;
-    let r = 3; for (let k = 0; k < 14; k++) r += (1.22 - pondD(POND[0] + sin(a) * r, POND[1] + cos(a) * r)) * 2.2;
-    ring.push([POND[0] + sin(a) * r, -0.105, POND[1] + cos(a) * r]);
+  const PN = 64, UP = [0, 1, 0], at = (a, d, y) => { let r = 3; for (let k = 0; k < 16; k++) r += (d - pondD(POND[0] + sin(a) * r, POND[1] + cos(a) * r)) * 2.2; return [POND[0] + sin(a) * r, y, POND[1] + cos(a) * r, r]; };
+  const lipIn = [], lipOut = [];
+  for (let i = 0; i < PN; i++) { const a = (i / PN) * TAU; ring.push(at(a, 1.24, -0.105)); lipIn.push(at(a, 1.03 + R.r(-0.012, 0.012), -0.072)); lipOut.push(at(a, 1.36, -0.072)); }
+  for (let i = 0; i < PN; i++) {
+    const j = (i + 1) % PN, e = (k) => 4.6 * (1 - ring[k][3] / lipIn[k][3]);
+    // edge value = distance in from the snow lip, so the shader can lay the lip's shadow on the ice
+    pg.mat = 0; pg.v([POND[0], -0.105, POND[1]], UP, 4.6, 0x6f9bcb); pg.v(ring[i], UP, e(i), 0x8fb5dc); pg.v(ring[j], UP, e(j), 0x8fb5dc);
+    g.poly([lipIn[i], lipIn[j], lipOut[j], lipOut[i]], SNOW, 1);
   }
-  for (let i = 0; i < 48; i++) pg.tri([POND[0], -0.105, POND[1]], ring[i], ring[(i + 1) % 48], [0, 1, 0], [0, 1, 0], [0, 1, 0], 0xa9c5df, 0xc3d8ea, 0xc3d8ea);
 
   const sky = new Geo(1); sky.ball(400, 0xffffff, 2, 0);
   return {

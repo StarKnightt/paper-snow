@@ -97,7 +97,7 @@ function updateKid(dt) {
   K.lL = damp(K.lL, -sw, 20, dt); K.lR = damp(K.lR, sw, 20, dt);
   K.bob = abs(cos(K.ph)) * 0.07 * amp;
   K.lean = damp(K.lean, amp * 0.13 + (grab ? 0.22 : 0), 8, dt);
-  K.roll = damp(K.roll, clamp(-turn / max(dt, 1e-4) * 0.035, -0.22, 0.22) * amp, 7, dt) + sin(K.ph) * 0.012 * amp;
+  K.roll = damp(K.roll, clamp(-turn / max(dt, 1e-4) * 0.02, -0.1, 0.1) * amp, 5, dt) + sin(K.ph) * 0.012 * amp;
   const tw = sin(K.ph) * 0.2 * amp * (grab ? 0.3 : 1);
   K.breath = sin(G.t * 2.1) * 0.012 * (1 - amp);
   K.hy = damp(K.hy, clamp(turn / max(dt, 1e-4) * 0.09, -0.6, 0.6) + (K.idle > 2.5 ? sin(G.t * 0.7) * 0.5 : 0), 5, dt) - tw * 0.06;
@@ -327,9 +327,9 @@ function updateCam(dt, asp) {
   // while you roll a snowball the camera swings out over one shoulder and looks down a little,
   // so the ball is beside you on screen instead of hidden behind you
   C.side = damp(C.side, grab ? 0.66 : 0, 2.2, dt);
-  const want = C.dist * (tall ? 1.3 : 1), yaw = C.yaw + C.side, pitch = min(1.05, C.pitch + C.side * 0.3);
+  const want = C.dist * (tall ? 1.12 : 1), yaw = C.yaw + C.side, pitch = min(1.05, C.pitch + C.side * 0.3);
   // aim a little above the kid: more of the town in frame and less empty snow, most of all on a tall phone screen
-  C.tx = damp(C.tx, K.x + K.vx * 0.2, 7, dt); C.tz = damp(C.tz, K.z + K.vz * 0.2, 7, dt); C.ty = damp(C.ty, K.y + (tall ? 1.9 : 1.25), 6, dt);
+  C.tx = damp(C.tx, K.x + K.vx * 0.2, 7, dt); C.tz = damp(C.tz, K.z + K.vz * 0.2, 7, dt); C.ty = damp(C.ty, K.y + (tall ? 2.25 : 1.25), 6, dt);
   const dir = [sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch)];
   // pull the camera in rather than let it pass through a house
   let free = want;
@@ -350,7 +350,8 @@ function updateCam(dt, asp) {
       // the ending looks past the snowman along the line the sun rises on, so it comes up over the hill behind him
       const sx = sin(SUNAZ), sz = cos(SUNAZ), back = (tall ? 12 : 9.2) + G.endT * 0.05, lat = (tall ? 0.4 : 2.8) + sin(G.endT * 0.08) * 0.5;
       cp = [-sx * back - sz * lat, 0, -sz * back + sx * lat]; cp[1] = H(cp[0], cp[2]) + (tall ? 2.1 : 1.6);
-      ct = tall ? [HILL[0] - 4, 3.6, HILL[1] + 1] : [9, 2.6, -6.5];
+      const pan = sstep(4.2, 8.6, G.endT);
+      ct = tall ? [lerp(5, HILL[0] - 4, pan), lerp(2.4, 3.6, pan), lerp(-12, HILL[1] + 1, pan)] : [lerp(4.5, 9.5, pan), lerp(0.6, -0.9, pan), lerp(-9, -6.5, pan)];
     }
     const u = sstep(0, 1, C.blend);
     pos = pos.map((v, i) => lerp(v, cp[i], u)); tgt = tgt.map((v, i) => lerp(v, ct[i], u));
@@ -386,8 +387,8 @@ export function update(dt, asp) {
     const was = G.endT;
     G.endT += dt;
     setDawn(sstep(2.5, 12.5, G.endT));
-    [0, 2, 3].forEach((hi, n) => {
-      const t0 = 1.4 + n * 1.25;
+    [2, 0, 3].forEach((hi, n) => {
+      const t0 = 1.5 + n * 1.1;
       if (was < t0 && G.endT >= t0) { S.chime(NOTES[n + 2], 0.16); S.chime(NOTES[n + 4], 0.09, 0.08); }
       G.houses[hi].glow = max(G.houses[hi].glow, sstep(t0, t0 + 0.7, G.endT));
     });
@@ -456,10 +457,10 @@ export function draw() {
       p.life -= dt; p.vy -= 4.2 * dt; const k = 1 - 2.2 * dt;
       p.vx *= k; p.vz *= k; p.vy *= 1 - 1.4 * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      const gy = groundY(p.x, p.z) + 0.02; if (p.y < gy) { p.y = gy; p.vx = p.vz = p.wa = p.wb = 0; p.b = PI / 2; }
+      const gy = groundY(p.x, p.z) + 0.025; if (p.y < gy) { p.y = gy; if (p.wa || p.wb) p.life = R.r(4, 8); p.vx = p.vz = p.wa = p.wb = 0; p.b = PI / 2; p.c = 0; }
     }
     p.a += p.wa * dt; p.b += p.wb * dt;
-    trs(T, p.x, p.y, p.z, p.a, p.b, p.c, p.s * (i < NA ? 1 : min(1, p.life * 3)));
+    trs(T, p.x, p.y, p.z, p.a, p.b, p.c, p.s * (i < NA ? 1 : min(1, p.life * 2.5)));
     fd.set(T, n * 20); fd[n * 20 + 16] = fd[n * 20 + 17] = fd[n * 20 + 18] = 1; fd[n * 20 + 19] = p.k;
     n++;
   }

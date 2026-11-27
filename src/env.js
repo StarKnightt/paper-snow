@@ -6,17 +6,17 @@ import { SUNAZ } from './world.js';
 const D = PI / 180;
 // [before sunrise, sun up], linear light
 const K = {
-  sunC: [[0.36, 0.23, 0.28], [2.0, 1.25, 0.62]],
-  skyC: [[0.13, 0.2, 0.47], [0.34, 0.46, 0.8]],
-  gndC: [[0.07, 0.09, 0.19], [0.34, 0.27, 0.26]],
-  fogC: [[0.3, 0.32, 0.58], [0.82, 0.62, 0.56]],
-  skyA: [[0.07, 0.14, 0.4], [0.2, 0.42, 0.85]],
-  skyB: [[0.72, 0.36, 0.42], [0.86, 0.56, 0.42]],
-  sunG: [[1.0, 0.42, 0.1], [0.85, 0.46, 0.14]],
+  sunC: [[0.26, 0.17, 0.22], [2.7, 1.15, 0.4]],
+  skyC: [[0.15, 0.22, 0.49], [0.22, 0.34, 0.7]],
+  gndC: [[0.08, 0.1, 0.2], [0.24, 0.19, 0.2]],
+  fogC: [[0.3, 0.32, 0.58], [0.72, 0.47, 0.42]],
+  skyA: [[0.07, 0.14, 0.4], [0.13, 0.33, 0.8]],
+  skyB: [[0.72, 0.36, 0.42], [0.52, 0.27, 0.22]],
+  sunG: [[1.0, 0.42, 0.1], [1.7, 0.4, 0.07]],
 };
 export const E = {
   vp: m4(), sv: m4(), inv: m4(), cam: [0, 0, 0], sun: [0, 1, 0], disc: [0, 1, 0], right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, -1],
-  pl: new Float32Array(24), pc: new Float32Array(18), fog: 0.011, exp: 0.85, rim: 0, t: 0, dawn: 0,
+  pl: new Float32Array(24), pc: new Float32Array(18), fog: 0.011, exp: 0.85, rim: 0, t: 0, dawn: 0, soft: 1,
 };
 export function setDawn(t) {
   E.dawn = t;
@@ -24,7 +24,7 @@ export function setDawn(t) {
   const el = lerp(25, 14, t) * D, de = lerp(-7, 10.5, t) * D;
   E.sun = [cos(el) * sin(SUNAZ), sin(el), cos(el) * cos(SUNAZ)];
   E.disc = [cos(de) * sin(SUNAZ), sin(de), cos(de) * cos(SUNAZ)];
-  E.fog = lerp(0.0105, 0.0085, t); E.exp = lerp(1.0, 0.74, t); E.rim = t * 0.5;
+  E.fog = lerp(0.0105, 0.0085, t); E.exp = lerp(1.0, 0.78, t); E.rim = t * 0.5; E.soft = lerp(1.9, 1.05, t);
 }
 
 const V = m4(), P = m4(), LV = m4(), LP = m4();

@@ -24,6 +24,8 @@ const state = () => page.evaluate(() => {
 });
 const check = async (ok, what) => { if (!ok) { await snap('FAILED'); await bye(1, 'play-test failed: ' + what + '\n' + JSON.stringify(await state())); } console.log('  ok:', what); };
 const wait = (ms) => page.waitForTimeout(ms);
+let loud = 0, quiet = 1;
+const listen = async () => { const v = await page.evaluate(() => window.__ps.S.level()); loud = Math.max(loud, v); quiet = Math.min(quiet, v); };
 
 // ---- steering with real input
 const keysDown = new Set();
@@ -60,6 +62,7 @@ async function walkTo(tx, tz, near = 0.5, done = null, maxMs = 45000) {
     if (Date.now() < dodge) [dx, dz] = [dz, -dx];
     const f = [Math.sin(s.yaw), Math.cos(s.yaw)];
     await steer(dx * f[0] + dz * f[1], -dx * f[1] + dz * f[0]);
+    await listen();
     await wait(70);
   }
   await stop();
@@ -156,6 +159,8 @@ s = await state();
 await check(s.stage == 'free' && !s.card, '"keep playing" hands control back');
 await route([[-3, 3]], 0.8);
 await snap('free-roam');
+const au = await page.evaluate(() => window.__ps.S.audioState());
+await check(au == 'running' && loud > 0.02 && loud < 0.98, `sound: context ${au}, loudest sample ${loud.toFixed(3)} (audible, not clipping)`);
 console.log(`[play] ${mode}: complete. canvas pixel ratio ${s.dpr}`);
 if (page.errors.length) await bye(1, 'page errors:\n  ' + page.errors.join('\n  '));
 await bye(0);

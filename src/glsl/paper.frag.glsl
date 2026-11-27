@@ -29,10 +29,17 @@ float ns(vec2 p) {
 }
 // paper: short fibres lying every which way (three families at 60 degrees), sparse, like handmade stock
 float fib(vec2 p) {
-  // bend the sheet's coordinates so no two fibres are parallel or straight
-  p += (vec2(ns(p * 5.), ns(p * 5. + 31.)) - .5) * .32;
-  vec2 b = vec2(p.x * .5 - p.y * .866, p.x * .866 + p.y * .5), c = vec2(p.x * .5 + p.y * .866, p.y * .5 - p.x * .866);
-  return smoothstep(.66, .88, ns(p * vec2(13., 58.))) + smoothstep(.66, .88, ns(b * vec2(13., 58.) + 17.)) + smoothstep(.66, .88, ns(c * vec2(13., 58.) + 41.));
+  p *= 30.;
+  vec2 i = floor(p), f = fract(p);
+  float v = 0.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(x, y), id = i + g;
+    float h = h1(id), an = h * 6.283;
+    vec2 c = g + vec2(h1(id + 3.7), h1(id + 9.1)) - f, d = vec2(cos(an), sin(an));
+    float dd = length(c + d * clamp(dot(c, d) * -1., -.55, .55));
+    v += smoothstep(.13, .04, dd) * (h1(id + 5.3) > .45 ? 1. : -.8);
+  }
+  return v;
 }
 vec3 sky(vec3 d) {
   vec3 c = mix(uSkyB, uSkyA, smoothstep(-.03, .4, d.y));
@@ -41,19 +48,22 @@ vec3 sky(vec3 d) {
   // warm band along the horizon, strongest towards the sun
   c += uSunG * (exp(-max(d.y, 0.) * 7.) * (.16 + .84 * az * az * az) + pow(s, 8.) * .3);
   // the sun is two cut discs of card, a pale one behind a bright one
-  c = mix(c, c + uSunG * .7, smoothstep(.99715, .9973, s));
-  return mix(c, uSunG * vec3(2.6, 2.9, 2.2) + .25, smoothstep(.9987, .9988, s));
+  c = mix(c, vec3(1.5, .5, .22), smoothstep(.99715, .9973, s) * .7);
+  return mix(c, vec3(2.3, .56, .09), smoothstep(.9987, .9988, s));
 }
 // a six-armed paper snowflake: spokes with two barbs each round a little ring, p in -1..1
 float flake(vec2 p, float k) {
-  float r = length(p), a = abs(mod(atan(p.y, p.x), 1.0472) - .5236);
+  float r = length(p), a = abs(mod(atan(p.y, p.x), 1.0472) - .5236), k2 = fract(k * 7.3), k3 = fract(k * 13.7);
   vec2 q = r * vec2(cos(a), sin(a)), b = vec2(.5, .866);
-  float d = max(q.y - .075, q.x - .97);
-  vec2 w = q - vec2(.36 + k * .1, 0.);
-  d = min(d, length(w - b * clamp(dot(w, b), 0., .3)) - .055);
-  w = q - vec2(.66, 0.);
-  d = min(d, length(w - b * clamp(dot(w, b), 0., .19 - k * .06)) - .05);
-  return min(d, max(r - .27 - k * .07, .13 - r));
+  // every flake is cut differently: spoke width, where the barbs sit and how long they are, and the lacy plate in the middle
+  float d = max(q.y - .05 - k2 * .035, q.x - .97);
+  vec2 w = q - vec2(.3 + k * .2, 0.);
+  d = min(d, length(w - b * clamp(dot(w, b), 0., .14 + k2 * .22)) - .05);
+  w = q - vec2(.62 + k3 * .12, 0.);
+  d = min(d, length(w - b * clamp(dot(w, b), 0., .08 + k * .14)) - .045);
+  float hx = r * cos(.5236 - a) - .2 - k3 * .3;
+  d = min(d, max(hx, -.075 - hx));
+  return min(d, abs(q.x - .93) + q.y * 1.4 - .1 * step(.5, k2));
 }
 void main() {
   vec3 V = normalize(uCam - vW);
@@ -62,7 +72,7 @@ void main() {
     vec3 d = -V;
     vec3 c = sky(d);
     vec2 sp = vec2(atan(d.x, d.z) * 2.2, d.y * 4.);
-    c *= 1. + (fib(sp * .35) - .3) * .035 + (ns(sp * 2.) - .5) * .05;
+    c *= 1. + (ns(sp * 60.) - .5) * .03 + (ns(sp * 2.) - .5) * .05;
     c = c * uQ.y;
     o = vec4(pow(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), vec3(.4545)), 1.);
     return;
@@ -82,18 +92,16 @@ void main() {
 
   // fibres and pulp grain fade out once they would be thinner than a pixel
   float px = fwidth(p.x) + fwidth(p.y);
-  float near = smoothstep(.07, .008, px), flat_ = uMode == 3 ? 0. : 1.;
+  float near = smoothstep(.05, .006, px), flat_ = uMode == 3 || uMode == 4 ? 0. : 1.;
   float kraft = flat_ * step(.5, vA.y) * step(vA.y, 1.5);
-  float f = fib(p);
-  al *= 1. + ((f - .2) * (.085 + kraft * .1) + (ns(p * 150.) - .5) * .08) * near * flat_ + (ns(p * 2.3) - .5) * .07;
-  al *= 1. - smoothstep(.8 - kraft * .06, .88, ns(p * 95. + 7.)) * .13 * near * flat_;
-  // the fibres stand a little proud of the sheet, so raking light picks them out
-  vec3 dpx = dFdx(vW), dpy = dFdy(vW), r1 = cross(dpy, N), r2 = cross(N, dpx);
-  float det = dot(dpx, r1);
-  N = normalize(N - (r1 * dFdx(f) + r2 * dFdy(f)) * sign(det) / max(abs(det), 1e-9) * .0015 * near * flat_);
+  float fk = near * flat_;
+  if (fk > .01) al *= 1. + fib(p) * (.075 + kraft * .07) * fk;
+  // pulp: fine grain, soft mottling, and the odd dark fleck
+  al *= 1. + (ns(p * 160.) - .5) * .1 * fk + (ns(p * 2.3) - .5) * .06;
+  al *= 1. - step(.985 - kraft * .03, h1(floor(p * 140.))) * .2 * fk;
 
   // a cut edge shows the pale core of the sheet as a hair-thin, slightly fuzzy line
-  float e = flat_ > 0. ? vA.x + (ns(p * 30.) - .5) * .005 + (ns(p * 130.) - .5) * .004 : 9.;
+  float e = uMode == 3 ? 9. : vA.x + (ns(p * 30.) - .5) * .005 + (ns(p * 130.) - .5) * .004;
   al = mix(mix(al, vec3(.9, .88, .84), .46), al, smoothstep(.0015, .0085, e));
 
   // snow that has stuck to boots, scarf ends and paws: thick at the bottom, patchy higher up
@@ -128,10 +136,11 @@ void main() {
   float sh = 1.;
   vec3 s = vS.xyz * .5 + .5;
   if (s.x > 0. && s.x < 1. && s.y > 0. && s.y < 1. && s.z < 1.) {
-    float t = uQ.z;
+    float t = uQ.z * uQ.w;
     s.z -= .0012;
-    sh = (texture(uSh, s) * 2. + texture(uSh, s + vec3(t, t, 0.) * 1.4) + texture(uSh, s + vec3(-t, t, 0.) * 1.4)
-      + texture(uSh, s + vec3(t, -t, 0.) * 1.4) + texture(uSh, s + vec3(-t, -t, 0.) * 1.4)) / 6.;
+    sh = 0.;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) sh += texture(uSh, s + vec3(float(x) * t, float(y) * t, 0.));
+    sh /= 9.;
     sh = mix(sh, 1., smoothstep(.4, .5, max(abs(s.x - .5), abs(s.y - .5))));
   }
   float di = clamp(nl * .78 + .22, 0., 1.);
@@ -141,18 +150,20 @@ void main() {
     float q = dot(dl, dl), at = uPL[i].w / (1. + q * .22);
     L += uPC[i] * at * at * (.4 + .6 * max(dot(N, dl * inversesqrt(q)), 0.));
   }
+  if (uMode == 3) L = L * 1.5 + .12;
   vec3 c = al * L + al * vC.a * uP.x * 2.8;
 
   float fre = pow(1. - max(dot(N, V), 0.), 3.);
   if (uMode == 4) {
     // the pond is a sheet of glossy vellum: sky in it at grazing angles, skate scratches, scuffs where you slid
-    vec3 R = reflect(-V, normalize(N + vec3(ns(p * 3.) - .5, 0., ns(p * 3. + 9.) - .5) * .05));
-    float sc = ns(p * vec2(1.2, 14.) + ns(p * .7) * 6.);
-    float scr = smoothstep(.47, .5, sc) * smoothstep(.53, .5, sc);
-    c = mix(c * vec3(.62, .78, 1.), sky(R), .12 + fre * .62) + uSunC * pow(max(dot(R, uSun), 0.), 90.) * 1.5 * sh;
-    c = mix(c, vec3(.92, .96, 1.) * L * .62, scr * .6 + tr * .5);
+    vec3 R = reflect(-V, normalize(N + vec3(ns(p * .9) - .5, 0., ns(p * .9 + 9.) - .5) * .06));
+    float sc = ns(p * vec2(.5, 5.) + ns(p * .35) * 5.);
+    float scr = smoothstep(.485, .5, sc) * smoothstep(.515, .5, sc);
+    c = mix(c, sky(R) * vec3(.6, .74, 1.), .1 + fre * .5) + uSunC * pow(max(dot(R, uSun), 0.), 60.) * .5 * sh;
+    c = mix(c, vec3(.9, .95, 1.) * L * .7, scr * .5 + tr * .5);
+    c *= 1. - smoothstep(.5, 0., vA.x) * .38;
   }
-  c += uSunC * fre * uP.w * (.35 + .65 * max(dot(-V, uSun), 0.));
+  c += uSunC * (al * .7 + .04) * fre * uP.w * (.35 + .65 * max(dot(-V, uSun), 0.)) * 2.;
 
   float fg = 1. - exp(-dist * dist * uQ.x * uQ.x);
   c = mix(c, uFogC, fg) * uQ.y;

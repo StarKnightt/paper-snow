@@ -19,6 +19,7 @@ export class Geo {
     this.es = 1;       // edge scale: bigger = thinner pale line along cut edges (small parts need thin ones)
     this.va = 0.05;    // sheet-to-sheet shade variation
     this.gy = null;    // [y0, y1, k]: darken towards y0 (grime and contact shadow where things meet the ground)
+    this.cc = null;    // colour for the middle of the next sheets (a lit pane is hottest in the middle)
     this.r = rng(seed);
   }
   push() { this.st.push(this.M.slice()); return this; }
@@ -59,7 +60,7 @@ export class Geo {
       const ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], wx = C[0] - a[0], wy = C[1] - a[1], wz = C[2] - a[2];
       const t = (wx * ex + wy * ey + wz * ez) / (ex * ex + ey * ey + ez * ez || 1);
       const on = (edge >> i) & 1;
-      this.v(C, N, on ? hypot(wx - ex * t, wy - ey * t, wz - ez * t) * this.es : 9, col); this.v(a, N, on ? 0 : 9, col); this.v(b, N, on ? 0 : 9, col);
+      this.v(C, N, on ? hypot(wx - ex * t, wy - ey * t, wz - ez * t) * this.es : 9, this.cc ?? col); this.v(a, N, on ? 0 : 9, col); this.v(b, N, on ? 0 : 9, col);
     }
     return this;
   }
