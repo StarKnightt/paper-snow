@@ -95,14 +95,15 @@ function wall(g, a, b, n, y0, y1, col, gh = 0) {
   }
 }
 // a window on the wall the current frame faces: lit pane goes to the glow mesh, frame and shutters to the town
-function win(g, gw, cx, cy, ww, wh, shut) {
-  const x0 = cx - ww / 2, x1 = cx + ww / 2, y0 = cy - wh / 2, y1 = cy + wh / 2, f = 0.07;
-  gw.cc = 0xffe9a0; gw.poly([[x0, y0, 0.05], [x1, y0, 0.05], [x1, y1, 0.05], [x0, y1, 0.05]], PANE, 0); gw.cc = null;
-  for (const s of [-1, 1]) gw.poly([[cx + s * ww / 2, y1, 0.054], [cx + s * ww * 0.08, y1, 0.054], [cx + s * ww * 0.3, cy + wh * 0.05, 0.054], [cx + s * ww / 2, y0 + wh * 0.12, 0.054]], 0xd9641f, 0);
-  const z = 0.066;
+function win(g, gw, cx, cy, ww, wh, shut, sh) {
+  const x0 = cx - ww / 2, x1 = cx + ww / 2, y0 = cy - wh / 2, y1 = cy + wh / 2, f = 0.07, sw = shut ? 0.27 : 0;
+  g.poly([[x0 - f - sw + 0.03, y0 - f - 0.05, 0.052], [x1 + f + sw + 0.03, y0 - f - 0.05, 0.052], [x1 + f + sw + 0.03, y1 + f - 0.03, 0.052], [x0 - f - sw + 0.03, y1 + f - 0.03, 0.052]], sh, 0);
+  gw.cc = 0xffe9a0; gw.poly([[x0, y0, 0.06], [x1, y0, 0.06], [x1, y1, 0.06], [x0, y1, 0.06]], PANE, 0); gw.cc = null;
+  for (const s of [-1, 1]) gw.poly([[cx + s * ww / 2, y1, 0.064], [cx + s * ww * 0.08, y1, 0.064], [cx + s * ww * 0.3, cy + wh * 0.05, 0.064], [cx + s * ww / 2, y0 + wh * 0.12, 0.064]], 0xd9641f, 0);
+  const z = 0.078;
   for (const [a, b, c, d] of [[x0 - f, y1, x1 + f, y1 + f], [x0 - f, y0 - f, x1 + f, y0], [x0 - f, y0, x0, y1], [x1, y0, x1 + f, y1], [cx - 0.02, y0, cx + 0.02, y1], [x0, cy - 0.02, x1, cy + 0.02]])
     g.poly([[a, b, z], [c, b, z], [c, d, z], [a, d, z]], TRIM);
-  if (shut) for (const s of [-1, 1]) { const a = s < 0 ? x0 - f - 0.24 : x1 + f + 0.02; g.poly([[a, y0 - 0.03, 0.056], [a + 0.22, y0 - 0.03, 0.056], [a + 0.22, y1 + 0.03, 0.056], [a, y1 + 0.03, 0.056]], shut); }
+  if (shut) for (const s of [-1, 1]) { const a = s < 0 ? x0 - f - 0.24 : x1 + f + 0.02; g.poly([[a, y0 - 0.03, 0.068], [a + 0.22, y0 - 0.03, 0.068], [a + 0.22, y1 + 0.03, 0.068], [a, y1 + 0.03, 0.068]], shut); }
   // a little snow on the sill
   g.poly([[x0 - 0.12, y0 - 0.09, 0.13], [x1 + 0.12, y0 - 0.09, 0.13], [x1 + 0.08, y0 + 0.03, 0.09], [x0 - 0.08, y0 + 0.03, 0.09]], SNOW);
 }
@@ -129,13 +130,15 @@ function house(g, gw, x, z, yaw, o) {
   // front of the house: door, two windows, porch
   const pd = 1.35, pw = w - 0.3, py = 1.98, fl = 0.22, pc = 0xb7a58e;
   g.push().move(0, 0, z1); gw.push().move(0, 0, z1);
-  g.poly([[-0.38, fl, 0.05], [0.38, fl, 0.05], [0.38, 1.74, 0.05], [-0.38, 1.74, 0.05]], o.door);
-  for (const [a, b, c, e] of [[-0.46, fl, -0.38, 1.82], [0.38, fl, 0.46, 1.82], [-0.38, 1.74, 0.38, 1.82]]) g.poly([[a, b, 0.06], [c, b, 0.06], [c, e, 0.06], [a, e, 0.06]], TRIM);
-  gw.poly([[-0.2, 1.2, 0.058], [0.2, 1.2, 0.058], [0.2, 1.55, 0.058], [-0.2, 1.55, 0.058]], PANE, 0);
-  g.push().move(0.27, 0.98, 0.07).disc(0.04, 6, 0xe2b95a).pop();
+  const dsh = shade(col, 0.5);
+  g.poly([[-0.43, fl, 0.052], [0.5, fl, 0.052], [0.5, 1.79, 0.052], [-0.43, 1.79, 0.052]], dsh, 0);
+  g.poly([[-0.38, fl, 0.07], [0.38, fl, 0.07], [0.38, 1.74, 0.07], [-0.38, 1.74, 0.07]], o.door);
+  for (const [a, b, c, e] of [[-0.46, fl, -0.38, 1.82], [0.38, fl, 0.46, 1.82], [-0.38, 1.74, 0.38, 1.82]]) g.poly([[a, b, 0.08], [c, b, 0.08], [c, e, 0.08], [a, e, 0.08]], TRIM);
+  gw.poly([[-0.2, 1.2, 0.078], [0.2, 1.2, 0.078], [0.2, 1.55, 0.078], [-0.2, 1.55, 0.078]], PANE, 0);
+  g.push().move(0.27, 0.98, 0.09).disc(0.04, 6, 0xe2b95a).pop();
   const wx = w / 2 - 0.95;
-  win(g, gw, -wx, 1.32, 0.66, 0.86, o.shut); win(g, gw, wx, 1.32, 0.66, 0.86, o.shut);
-  if (fg) { g.push().move(0, h + rh * 0.4, 0.05).disc(0.33, 10, TRIM).pop(); gw.push().move(0, h + rh * 0.4, 0.062).disc(0.25, 10, PANE, 0).pop(); }
+  win(g, gw, -wx, 1.32, 0.66, 0.86, o.shut, dsh); win(g, gw, wx, 1.32, 0.66, 0.86, o.shut, dsh);
+  if (fg) { g.push().move(0.025, h + rh * 0.4 - 0.03, 0.053).disc(0.35, 10, dsh, 0).pop(); g.push().move(0, h + rh * 0.4, 0.066).disc(0.33, 10, TRIM).pop(); gw.push().move(0, h + rh * 0.4, 0.078).disc(0.25, 10, PANE, 0).pop(); }
   // porch floor, steps, posts, rail, roof
   g.slab([[-pw / 2, fl, 0], [-pw / 2, fl, pd], [pw / 2, fl, pd], [pw / 2, fl, 0]], 0.1, pc);
   g.box(-pw / 2, -0.5, 0, pw / 2, fl - 0.1, pd - 0.04, shade(pc, 0.78), 'yYz', 0);
@@ -159,8 +162,8 @@ function house(g, gw, x, z, yaw, o) {
   const light = tp(g.M, 0, 1.5, pd + 0.9);
   g.pop(); gw.pop();
   // one window on each side wall
-  g.push().move(x1, 0, 0, PI / 2); gw.push().move(x1, 0, 0, PI / 2); win(g, gw, 0, 1.4, 0.66, 0.86, o.shut); wins.push(tp(g.M, 0, 1.4, 0.2)); g.pop(); gw.pop();
-  g.push().move(x0, 0, 0, -PI / 2); gw.push().move(x0, 0, 0, -PI / 2); win(g, gw, 0, 1.4, 0.66, 0.86, o.shut); wins.push(tp(g.M, 0, 1.4, 0.2)); g.pop(); gw.pop();
+  g.push().move(x1, 0, 0, PI / 2); gw.push().move(x1, 0, 0, PI / 2); win(g, gw, 0, 1.4, 0.66, 0.86, o.shut, shade(col, 0.5)); wins.push(tp(g.M, 0, 1.4, 0.2)); g.pop(); gw.pop();
+  g.push().move(x0, 0, 0, -PI / 2); gw.push().move(x0, 0, 0, -PI / 2); win(g, gw, 0, 1.4, 0.66, 0.86, o.shut, shade(col, 0.5)); wins.push(tp(g.M, 0, 1.4, 0.2)); g.pop(); gw.pop();
   const chim = tp(g.M, cx, ct + 0.2, cz);
   g.pop(); gw.pop();
   obb(x + sin(yaw) * pd * 0.5, z + cos(yaw) * pd * 0.5, w / 2 + 0.1, d / 2 + pd * 0.5 + 0.1, yaw);
@@ -272,7 +275,7 @@ export function makeWorld(GL) {
   circle(MB[0], MB[1], 0.25);
 
   // streetlamp on the green
-  const LP = [4.2, -3.4], ly = H(LP[0], LP[1]), lg = new Geo(5);
+  const LP = [-3.9, -7.3], ly = H(LP[0], LP[1]), lg = new Geo(5);
   g.push().move(LP[0], ly, LP[1], 0.3);
   g.tube(0.15, 0.09, -0.1, 0.35, 6, 0x2f3d3f).tube(0.07, 0.055, 0.35, 2.62, 6, 0x34474a).tube(0.1, 0.24, 2.62, 2.7, 4, 0x2f3d3f);
   g.tube(0.31, 0, 3.1, 3.34, 4, 0x2f3d3f).tube(0.22, 0, 3.2, 3.4, 4, SNOW, 1, 0, 0);
@@ -343,7 +346,7 @@ export function makeWorld(GL) {
   for (let i = 0; i < PN; i++) {
     const j = (i + 1) % PN, e = (k) => 4.6 * (1 - ring[k][3] / lipIn[k][3]);
     // edge value = distance in from the snow lip, so the shader can lay the lip's shadow on the ice
-    pg.mat = 0; pg.v([POND[0], -0.105, POND[1]], UP, 4.6, 0x6f9bcb); pg.v(ring[i], UP, e(i), 0x8fb5dc); pg.v(ring[j], UP, e(j), 0x8fb5dc);
+    pg.mat = 0; pg.v([POND[0], -0.105, POND[1]], UP, 4.6, 0x86a8cc); pg.v(ring[i], UP, e(i), 0xa3bfdb); pg.v(ring[j], UP, e(j), 0xa3bfdb);
     g.poly([lipIn[i], lipIn[j], lipOut[j], lipOut[i]], SNOW, 1);
   }
 

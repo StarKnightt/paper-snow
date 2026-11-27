@@ -21,7 +21,7 @@ export const E = {
 export function setDawn(t) {
   E.dawn = t;
   for (const k in K) E[k] = K[k][0].map((a, i) => lerp(a, K[k][1][i], t));
-  const el = lerp(25, 14, t) * D, de = lerp(-7, 10.5, t) * D;
+  const el = lerp(25, 14, t) * D, de = lerp(-7, 12.5, t) * D;
   E.sun = [cos(el) * sin(SUNAZ), sin(el), cos(el) * cos(SUNAZ)];
   E.disc = [cos(de) * sin(SUNAZ), sin(de), cos(de) * cos(SUNAZ)];
   E.fog = lerp(0.0105, 0.0085, t); E.exp = lerp(1.0, 0.78, t); E.rim = t * 0.5; E.soft = lerp(1.9, 1.05, t);

@@ -105,3 +105,22 @@ Measured after this round (RTX 4060, whole frame including GPU finish): 0.7 ms a
 1.3 ms at 2560x1440, 0.4 ms at a phone's 780x1688. The play-test now also asserts that the audio
 context is running and that the loudest sample is audible and below clipping (0.36 to 0.41).
 
+### Round 3
+
+Critic verdict (fresh critic again): **1 major, 10 minor.** "It reads as a handmade paper diorama
+within a second."
+
+| # | Sev | What the critic saw | What changed |
+|---|---|---|---|
+| 1 | major | The streetlamp gets between the camera and the snowman at the best moments | Lamp moved to the yellow house's gate, off every sight line to the snowman; and the camera now steps round any tree or post that comes between it and the kid |
+| 2 | minor | Snowball burst almost invisible from the play camera | Soft flash at the hit, 40 bigger flakes, a deeper dent in the snow |
+| 3 | minor | A freshly packed snowball is hidden by the kid | It is packed to one side of you, pops, and twinkles until you take it |
+| 4 | minor | Pond is the least paper-like surface; ignores the warm sky | Reflects the true sky colour, has paper grain again (without the relief that caused the static), tighter shadow under the snow lip, calmer blue |
+| 5 | minor | Clapboards poke through the doors | Doors, panes and frames stand further off the wall |
+| 6 | minor | Trim casts nothing on the wall; grain shows square specks | Every window, door and attic light has a dark offset sheet behind it as a glued-on shadow; flecks are soft and irregular |
+| 7 | minor | Lit panes are flat yellow up close | Glow is mottled like lit paper |
+| 8 | minor | Every snowflake is the same stamp (`cutout-02`) | Three families (barbed spokes, snipped hexagon doily, six petals), each with arms of slightly different lengths |
+| 9 | minor | Side-to-side rock depends on frame rate | Real bug: sway and head turn were fed back into themselves each frame. Now computed from the gait phase, identical at any refresh rate |
+| 10 | minor | Ending: lamp behind the snowman, pines over half the sun, item strip still showing | Lamp moved, sun finishes 2 degrees higher, item strip fades out for the ending |
+| 11 | minor | Stick icon looked faded once (unconfirmed) | Not reproduced; it is the 0.3 s colour fade caught mid-way by the screenshot |
+
