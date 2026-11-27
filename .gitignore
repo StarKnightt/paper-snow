@@ -1,0 +1,8 @@
+node_modules/
+.check/
+.world-check/
+*.log
+
+# reference photos are for local comparison only and are never committed
+refs/*
+!refs/SOURCES.md

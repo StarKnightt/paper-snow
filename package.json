@@ -1,0 +1,17 @@
+{
+  "name": "paper-snow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A cozy paper town the morning after the first snow. One HTML file, zero downloaded assets.",
+  "scripts": {
+    "build": "node build.mjs",
+    "shots": "node build.mjs && node tools/shots.mjs",
+    "play": "node build.mjs && node tools/play.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.50.0"
+  }
+}
