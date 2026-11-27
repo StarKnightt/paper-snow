@@ -55,3 +55,29 @@ Targets taken from them before building:
 
 ## Critic rounds
 
+### Round 1
+
+Critic verdict: **7 major, 8 minor.** The full loop ran clean on desktop, phone portrait and phone
+landscape; every complaint was about paper, light and feedback.
+
+| # | Sev | What the critic saw | What changed |
+|---|---|---|---|
+| 1 | major | Reads as low-poly 3D with white wireframe; fibres are a diagonal hatch (`paper-01`, `house-04`) | Pale line now only on real cut edges and a third as wide; folds are just a tone step. Fibres rewritten: short, curved, three directions, plus pulp flecks and a little relief |
+| 2 | major | Lit windows do not glow (`cutout-04`, `house-05`) | Amber panes with curtains, far stronger emission, a real warm light on porch and snow per house, warmer halos. Unlit panes are dusky blue |
+| 3 | major | "The dawn has no dawn"; sun is a fuzzy blob off in a corner (`street-01`, `street-03`) | Blue hour is now properly blue and darker, with an orange-pink band at the horizon. Sunrise is its own keyframe. The ending camera looks along the sun's line so the paper sun comes up over the hill behind the snowman, on wide and tall screens |
+| 4 | major | You cannot see the snowball you roll; thrown ball and burst too small | Camera swings over one shoulder while rolling and the ball is held further out. Thrown ball is bigger, sheds flakes in flight, bursts into 30 larger flakes |
+| 5 | major | Snowflakes look like loading spinners (`cutout-02`) | New six-armed cut-paper flake with barbs, bigger, 20% more of them, kept close to the camera |
+| 6 | major | Legs and boots turn solid white late in the game | Stuck snow is capped and patchy: thick at the sole, speckled higher up |
+| 7 | major | Phone: empty lower half in portrait, banners eat landscape, stale hints | Camera aims above the kid on tall screens; hints are shorter, vanish the instant you do the thing, and sit at the bottom in landscape |
+| 8 | minor | End card covers the snowman | Card sits in the lower part of the screen |
+| 9 | minor | Title hard to read on pale sky | Darker second sheet behind the letters; subtitle on a paper strip |
+| 10 | minor | Pickets grey, no snow caps (`street-06`) | Whiter, thicker pickets, each with a dab of snow |
+| 11 | minor | Houses are tidy toys, thin roof snow (`house-02`) | Every house stands on a card base; roof snow is two stacked scalloped sheets |
+| 12 | minor | Drift contours read as pencil lines (`diorama-02`) | Each layer has a pale lip and a tight tinted shadow underneath |
+| 13 | minor | Stray strip in the hilltop tree | Rolled trunk plus three cut-outs instead of two crossed ones |
+| 14 | minor | Stiff walk | Hips twist, head counters, bigger bob, wider arm swing |
+| 15 | minor | Walk hint lingers | Same fix as the stale hints |
+
+Also fixed after the play-test bot caught it: pushing the stick backwards used to drop the snowball
+without saying so. Letting go is now the same button as packing ("let go" on phones).
+

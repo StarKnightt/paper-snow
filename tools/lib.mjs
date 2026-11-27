@@ -10,6 +10,10 @@ import { chromium } from 'playwright-core';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.js': 'text/javascript', '.md': 'text/plain' };
 
+// While a critic is judging a build, it is frozen as .check/frozen.html so the builder can keep working.
+// PS_PAGE=index.html (or any other page) overrides that.
+const PAGE = process.env.PS_PAGE ?? (fs.existsSync(path.join(ROOT, '.check/frozen.html')) ? '.check/frozen.html' : '');
+if (PAGE) console.log('[page]', PAGE);
 let srv = null, browser = null;
 export async function bye(code = 0, why) {
   if (why) console.error('[teardown]', why);
@@ -65,7 +69,7 @@ export async function openGame(url, { width = 1280, height = 720, dpr = 1, mobil
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message || e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(url + (query ? '?' + query : ''), { waitUntil: 'load' });
+  await page.goto(url + PAGE + (query ? '?' + query : ''), { waitUntil: 'load' });
   await page.waitForFunction(() => window.__worldTaste, null, { timeout: 15000 }).catch(() => {});
   if (errors.length) await bye(1, 'page errors:\n  ' + errors.join('\n  '));
   page.errors = errors;

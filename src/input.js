@@ -12,7 +12,8 @@ export function initInput(el, onFirst) {
   const first = () => { if (!In.any) { In.any = 1; onFirst(); } };
   addEventListener('keydown', (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey) return;
-    keys[e.code] = 1; first();
+    if (!In.any) { first(); return; }      // the first key only starts the game
+    keys[e.code] = 1;
     if (e.code == 'KeyE' || e.code == 'Space' || e.code == 'KeyF') { In.act = 1; e.preventDefault(); }
     if (e.code.startsWith('Arrow')) e.preventDefault();
   });

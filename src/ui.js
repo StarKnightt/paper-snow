@@ -22,7 +22,7 @@ function word(w) {
     const g = GLYPH[ch], wd = Math.max(...g[0].filter((_, i) => !(i & 1)));
     const d = g.map((p) => 'M' + p.map((v) => (v + (R() - 0.5) * 0.14).toFixed(2)).join(' ') + 'Z').join('');
     const t = `translate(${x.toFixed(2)} ${(1 + (R() - 0.5) * 0.5).toFixed(2)}) rotate(${((R() - 0.5) * 7).toFixed(1)} ${wd / 2} 3.5)`;
-    out += `<g transform="${t}"><path d="${d}" fill="#8e9bc6" transform="translate(.22 .3)"/><path d="${d}" fill="#fbf8f1" filter="url(#pf)"/></g>`;
+    out += `<g transform="${t}"><path d="${d}" fill="#4f5d95" transform="translate(.24 .34)"/><path d="${d}" fill="#fbf8f1" filter="url(#pf)"/></g>`;
     x += wd + 0.75;
   }
   return `<svg class="wm" viewBox="0 0 ${x + 0.4} 9.2" fill-rule="evenodd" aria-hidden="true">${out}</svg>`;
@@ -44,7 +44,7 @@ const cut = (n = 7, j = 2.2) => {
   return `polygon(${p.join(',')})`;
 };
 
-let last = '', G, cb;
+let last = '', G, cb, keepCls = '';
 export function initUI(game, on) {
   G = game; cb = on;
   const ui = document.createElement('div');
@@ -59,6 +59,7 @@ export function initUI(game, on) {
 <div id="card"><div class="cut"><div class="lock sm">${word('PAPER')}${word('SNOW')}</div><p class="gm">good morning.</p><p>the whole town is awake.</p><div class="row"><button id="keep">keep playing</button><button id="again">start over</button></div></div></div>`;
   document.body.appendChild(ui);
   for (const c of ui.querySelectorAll('.cut')) c.style.clipPath = cut();
+  keepCls = ['nohud', 'thumb'].filter((c) => document.body.classList.contains(c)).map((c) => ' ' + c).join('');
   $('#snd').onclick = (e) => { e.stopPropagation(); cb.mute(); };
   $('#keep').onclick = () => cb.keep();
   $('#again').onclick = () => location.reload();
@@ -69,15 +70,16 @@ export function initUI(game, on) {
 
 export function updateUI(muted) {
   const body = document.body, items = G.items.map((it) => it.st > 0 ? (it.st == 3 ? 2 : 1) : 0);
-  const sig = [G.stage, G.placed, items, G.hint, G.card, In.touch, muted, G.ball ? G.ball.ready : 0].join('|');
+  const sig = [G.stage, G.placed, items, G.hint, G.card, In.touch, muted, G.ball ? G.ball.ready : 0, G.ball ? G.ball.grab : 0].join('|');
   if (In.joy) { const j = $('#joy'); j.style.cssText = `display:block;left:${In.joy.x}px;top:${In.joy.y}px`; j.firstChild.style.transform = `translate(${In.joy.dx}px,${In.joy.dy}px)`; } else if ($('#joy').style.display) $('#joy').style.display = '';
   if (sig == last) return;
   last = sig;
-  body.className = `${G.stage}${In.touch ? ' touch' : ''}${G.card ? ' card' : ''}${muted ? ' muted' : ''}${body.classList.contains('nohud') ? ' nohud' : ''}`;
+  body.className = `${G.stage}${In.touch ? ' touch' : ''}${G.card ? ' card' : ''}${muted ? ' muted' : ''}${keepCls}`;
   $('.go span').textContent = In.touch ? 'tap to play' : 'click to play';
   const tags = document.querySelectorAll('#bar i');
   tags.forEach((t, i) => { t.className = i < 3 ? (i < G.placed ? 'done' : i == G.placed && G.ball && G.ball.ready ? 'have' : '') : ['', 'have', 'done'][items[i - 3]]; });
   const h = $('#hint');
   if (G.hint) { h.firstChild.textContent = G.hint; h.className = 'on'; } else h.className = '';
   $('#act').disabled = G.placed > 2;
+  $('#act b').textContent = G.ball && G.ball.grab ? 'let go' : 'pack';
 }

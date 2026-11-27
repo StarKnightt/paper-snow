@@ -20,6 +20,7 @@ makeActors(GL);
 setDawn(0);
 initGame(GL, W);
 if (Q.get('hud') == '0') document.body.classList.add('nohud');
+if (Q.has('thumb')) document.body.classList.add('thumb');
 
 let cap = min(devicePixelRatio || 1, 2), slow = 0;
 function resize() {
@@ -35,6 +36,8 @@ addEventListener('keydown', (e) => { if (e.code == 'KeyM') S.setMuted(!S.isMuted
 document.addEventListener('visibilitychange', () => { S.pauseAudio(document.hidden); last = 0; });
 // the title is a tap target too
 document.addEventListener('pointerdown', () => { if (!In.any) { In.any = 1; begin(); } });
+// phones only let sound start from the END of a touch, so knock again on release
+for (const n of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(n, () => { if (In.any) S.startAudio(); });
 
 let last = 0;
 function frame(ms) {
@@ -75,7 +78,11 @@ window.__worldTaste = {
   setTimeScale(s) { G.ts = s; },
   setDawn,
 };
-window.__ps = { G, In, skipTo, E };
+window.__ps = {
+  G, In, skipTo, E, S,
+  // cost of one whole frame (update + draw + GPU finish), in ms, averaged over n frames
+  bench(n = 120) { const t = performance.now(); for (let i = 0; i < n; i++) { update(0.016, cv.width / cv.height); draw(); GL.render(E); GL.gl.finish(); } return (performance.now() - t) / n; },
+};
 if (Q.get('at')) skipTo(Q.get('at'));
 else if (Q.get('hud') == '0' && !Q.has('title')) G.stage = 'play';
 if (Q.get('dawn')) setDawn(+Q.get('dawn'));

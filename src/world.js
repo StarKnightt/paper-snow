@@ -4,6 +4,7 @@ import { Geo, shade, mixc } from './geo.js';
 import { sin, cos, PI, TAU, hypot, atan2, exp, min, max, abs, clamp, lerp, sstep, noise, fbm, rng, tp } from './math.js';
 
 export const SNOW = 0xeef2f9, TRIM = 0xf1ebdf, KRAFT = 0x8b6b4e;
+const PANE = 0xffa53a;
 export const POND = [-7, 11, 5.6, 4.1, 0.35];   // x, z, radii, turn
 export const HILL = [18, -5];
 export const START = [2.5, 9.5];
@@ -76,7 +77,9 @@ function roof(g, ry, hs, L, rh, y, col) {
   for (const yw of [ry, ry + PI]) {
     g.push().move(0, y, 0, yw, a);
     g.slab([[-L / 2, 0, 0], [-L / 2, 0, S], [L / 2, 0, S], [L / 2, 0, 0]], 0.07, col);
-    snowSheet(g, -L / 2 + 0.07, L / 2 - 0.07, -0.04, S * g.r.r(0.62, 0.74), 0.05, 0.55, shade(col, 0.6));
+    const cover = g.r.r(0.66, 0.78);
+    snowSheet(g, -L / 2 + 0.03, L / 2 - 0.03, -0.04, S * cover, 0.05, 0.6, shade(col, 0.55));
+    g.va = 0; snowSheet(g, -L / 2 + 0.16, L / 2 - 0.16, -0.06, S * (cover - 0.13), 0.12, 0.5, 0xc3cde3); g.va = 0.05;
     g.pop();
   }
 }
@@ -92,7 +95,8 @@ function wall(g, a, b, n, y0, y1, col, gh = 0) {
 // a window on the wall the current frame faces: lit pane goes to the glow mesh, frame and shutters to the town
 function win(g, gw, cx, cy, ww, wh, shut) {
   const x0 = cx - ww / 2, x1 = cx + ww / 2, y0 = cy - wh / 2, y1 = cy + wh / 2, f = 0.07;
-  gw.poly([[x0, y0, 0.05], [x1, y0, 0.05], [x1, y1, 0.05], [x0, y1, 0.05]], 0xf7d483, 0);
+  gw.poly([[x0, y0, 0.05], [x1, y0, 0.05], [x1, y1, 0.05], [x0, y1, 0.05]], PANE, 0);
+  for (const s of [-1, 1]) gw.poly([[cx + s * ww / 2, y1, 0.054], [cx + s * ww * 0.08, y1, 0.054], [cx + s * ww * 0.3, cy + wh * 0.05, 0.054], [cx + s * ww / 2, y0 + wh * 0.12, 0.054]], 0xd9641f, 0);
   const z = 0.066;
   for (const [a, b, c, d] of [[x0 - f, y1, x1 + f, y1 + f], [x0 - f, y0 - f, x1 + f, y0], [x0 - f, y0, x0, y1], [x1, y0, x1 + f, y1], [cx - 0.02, y0, cx + 0.02, y1], [x0, cy - 0.02, x1, cy + 0.02]])
     g.poly([[a, b, z], [c, b, z], [c, d, z], [a, d, z]], TRIM);
@@ -105,6 +109,7 @@ function house(g, gw, x, z, yaw, o) {
   const y = H(x, z), { w, d, h, rh, fg, col } = o;
   const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2;
   g.push().move(x, y, z, yaw); gw.push().move(x, y, z, yaw);
+  { const m = 0.42, f = z1 + 1.35 + 0.5; g.slab([[x0 - m, 0.075, z0 - m], [x0 - m, 0.075, f], [x1 + m, 0.075, f], [x1 + m, 0.075, z0 - m]], 0.2, 0xe6dcc8, 0xd3c8b2); }
   g.gy = [y, y + 1.1, 0.8];
   g.box(x0 - 0.03, -0.6, z0 - 0.03, x1 + 0.03, 0.2, z1 + 0.03, 0x9a949c, 'yY', 0);
   wall(g, [x0, z1], [x1, z1], [0, 1], 0.2, h, col, fg ? rh : 0);
@@ -124,11 +129,11 @@ function house(g, gw, x, z, yaw, o) {
   g.push().move(0, 0, z1); gw.push().move(0, 0, z1);
   g.poly([[-0.38, fl, 0.05], [0.38, fl, 0.05], [0.38, 1.74, 0.05], [-0.38, 1.74, 0.05]], o.door);
   for (const [a, b, c, e] of [[-0.46, fl, -0.38, 1.82], [0.38, fl, 0.46, 1.82], [-0.38, 1.74, 0.38, 1.82]]) g.poly([[a, b, 0.06], [c, b, 0.06], [c, e, 0.06], [a, e, 0.06]], TRIM);
-  gw.poly([[-0.2, 1.2, 0.058], [0.2, 1.2, 0.058], [0.2, 1.55, 0.058], [-0.2, 1.55, 0.058]], 0xf7d483, 0);
+  gw.poly([[-0.2, 1.2, 0.058], [0.2, 1.2, 0.058], [0.2, 1.55, 0.058], [-0.2, 1.55, 0.058]], PANE, 0);
   g.push().move(0.27, 0.98, 0.07).disc(0.04, 6, 0xe2b95a).pop();
   const wx = w / 2 - 0.95;
   win(g, gw, -wx, 1.32, 0.66, 0.86, o.shut); win(g, gw, wx, 1.32, 0.66, 0.86, o.shut);
-  if (fg) { g.push().move(0, h + rh * 0.4, 0.05).disc(0.33, 10, TRIM).pop(); gw.push().move(0, h + rh * 0.4, 0.062).disc(0.25, 10, 0xf7d483, 0).pop(); }
+  if (fg) { g.push().move(0, h + rh * 0.4, 0.05).disc(0.33, 10, TRIM).pop(); gw.push().move(0, h + rh * 0.4, 0.062).disc(0.25, 10, PANE, 0).pop(); }
   // porch floor, steps, posts, rail, roof
   g.slab([[-pw / 2, fl, 0], [-pw / 2, fl, pd], [pw / 2, fl, pd], [pw / 2, fl, 0]], 0.1, pc);
   g.box(-pw / 2, -0.5, 0, pw / 2, fl - 0.1, pd - 0.04, shade(pc, 0.78), 'yYz', 0);
@@ -145,7 +150,8 @@ function house(g, gw, x, z, yaw, o) {
   const pa = atan2(0.36, pd + 0.3), pS = hypot(pd + 0.3, 0.36);
   g.push().move(0, py + 0.52, -0.02, 0, pa);
   g.slab([[-pw / 2 - 0.2, 0, 0], [-pw / 2 - 0.2, 0, pS], [pw / 2 + 0.2, 0, pS], [pw / 2 + 0.2, 0, 0]], 0.06, o.roof);
-  snowSheet(g, -pw / 2 - 0.14, pw / 2 + 0.14, 0, pS * 0.72, 0.045, 0.5, shade(o.roof, 0.6));
+  snowSheet(g, -pw / 2 - 0.16, pw / 2 + 0.16, 0, pS * 0.76, 0.045, 0.5, shade(o.roof, 0.55));
+  g.va = 0; snowSheet(g, -pw / 2 - 0.04, pw / 2 + 0.04, 0, pS * 0.6, 0.11, 0.45, 0xc3cde3); g.va = 0.05;
   g.pop();
   const wins = [[-wx, 1.32, 0.2], [wx, 1.32, 0.2]].map((p) => tp(g.M, p[0], p[1], p[2]));
   const light = tp(g.M, 0, 1.5, pd + 0.9);
@@ -168,7 +174,7 @@ function pine(g, x, z, s) {
   for (let i = 0; i < tiers; i++) {
     const yb = 0.5 + i * 0.74, r = 1.28 - i * (0.92 / tiers) * 1.1, h = 1.3 - i * 0.06, col = GREENS[(i + n) % 4], t = R.r(0.4, 0.55);
     g.push().move(0, 0, 0, R() * 0.3);
-    g.tube(r, 0, yb, yb + h, n, col, 0.6);
+    g.tube(r, 0, yb, yb + h, n, col, 0.6, 0, 1);
     g.tube(r * (1 - t) * 1.07, 0, yb + h * t, yb + h + 0.03, n, SNOW, 0.6);
     g.pop();
   }
@@ -196,12 +202,13 @@ function bareTree(g, x, z) {
     if (dep) { br(ex, ey, a - R.r(0.35, 0.75), len * R.r(0.62, 0.76), w2, dep - 1); br(ex, ey, a + R.r(0.35, 0.75), len * R.r(0.62, 0.76), w2, dep - 1); }
   };
   g.mat = 1;
-  for (const yw of [0.4, 0.4 + PI / 2]) { g.push().move(x, H(x, z) - 0.1, z, yw); br(0, 0, R.r(-0.08, 0.08), 1.5, 0.16, 4); g.pop(); }
+  g.push().move(x, H(x, z) - 0.1, z).tube(0.2, 0.13, 0, 1.55, 7, col).pop();
+  for (const yw of [0.4, 0.4 + PI / 3, 0.4 + 2 * PI / 3]) { g.push().move(x, H(x, z) - 0.1, z, yw); br(R.r(-0.05, 0.05), 1.4, R.r(-0.25, 0.25), 1.1, 0.13, 4); g.pop(); }
   g.mat = 0;
   circle(x, z, 0.3);
 }
 function fence(g, xa, za, xb, zb) {
-  const L = hypot(xb - xa, zb - za), yaw = atan2(za - zb, xb - xa), n = round2(L / 0.2), col = 0xe7dcc6;
+  const L = hypot(xb - xa, zb - za), yaw = atan2(za - zb, xb - xa), n = round2(L / 0.2), col = 0xf3eee2;
   let prev;
   for (let i = 0; i <= n; i++) {
     const t = i / n, x = lerp(xa, xb, t), z = lerp(za, zb, t), y = H(x, z) - 0.04, post = i % 8 == 0 || i == n;
@@ -211,7 +218,9 @@ function fence(g, xa, za, xb, zb) {
       g.tube(0.11, 0, 0.78, 0.9, 4, SNOW, 1, 0, 0);
     } else {
       const h = R.r(0.6, 0.67);
-      g.poly([[-0.06, 0, 0.03], [0.06, 0, 0.03], [0.06, h - 0.08, 0.03], [0, h, 0.03], [-0.06, h - 0.08, 0.03]], col);
+      for (const z of [0.045, 0.015]) g.poly([[-0.062, 0, z], [0.062, 0, z], [0.062, h - 0.08, z], [0, h, z], [-0.062, h - 0.08, z]], col);
+      g.box(-0.062, 0, 0.015, 0.062, h - 0.08, 0.045, 0xe4dccb, 'zZyY');
+      g.poly([[-0.07, h - 0.1, 0.05], [0.07, h - 0.1, 0.05], [0.045, h - 0.035, 0.05], [0, h + 0.03, 0.05], [-0.045, h - 0.035, 0.05]], SNOW, 0);
     }
     g.pop();
     if (prev) for (const ry of [0.22, 0.47]) g.poly([[prev[0], prev[1] + ry, prev[2]], [x, y + ry, z], [x, y + ry + 0.07, z], [prev[0], prev[1] + ry + 0.07, prev[2]]], shade(col, 0.93), 0b0101);

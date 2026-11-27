@@ -13,10 +13,10 @@ const FACE = -0.74;                                     // which way the snowman
 const NOTES = [65, 69, 72, 77, 81, 84, 89];
 
 export const G = {
-  stage: 'title', t: 0, ts: 1, placed: 0, hint: '', hintT: 0, card: false, endT: 0, moved: 0, thrown: 0, made: 0,
+  stage: 'title', t: 0, ts: 1, placed: 0, hint: '', hintT: 0, hintId: '', card: false, endT: 0, moved: 0, thrown: 0, made: 0,
   kid: { x: START[0], z: START[1], y: 0, h: PI, vx: 0, vz: 0, v: 0, ph: 0, step: 0, bob: 0, lean: 0, roll: 0, twist: 0, breath: 0, hx: 0, hy: 0, aL: 0, aR: 0, aOut: 0, lL: 0, lR: 0, s1: 0.2, s2: 0.2, sw: 0, snow: 0, jump: 0, jv: 0, thr: 0, cheer: 0, idle: 0, tr: 0 },
-  dog: { x: START[0] + 1.1, z: START[1] + 0.5, y: 0, h: PI, v: 0, ph: 0, step: 0, st: 0, tx: 0, tz: 0, idle: 0, sit: 0, jump: 0, jv: 0, spin: 0, bob: 0, pitch: 0, hx: 0, hy: 0, hz: 0, ear: 0, wag: 0, l0: 0, l1: 0, l2: 0, l3: 0, snow: 0, happy: 0 },
-  cam: { yaw: PI, pitch: 0.3, dist: 5.4, d: 5.4, tx: START[0], ty: 1, tz: START[1], pos: [0, 3, 14], tgt: [0, 1, 0], fix: null, blend: 0, auto: 0, fov: 0.82 },
+  dog: { x: START[0] + 1.1, z: START[1] + 0.5, y: 0, h: PI, v: 0, ph: 0, step: 0, st: 0, tx: 0, tz: 0, idle: 0, sit: 0, jump: 0, jv: 0, hop: 0, stuck: 0, spin: 0, bob: 0, pitch: 0, hx: 0, hy: 0, hz: 0, ear: 0, wag: 0, l0: 0, l1: 0, l2: 0, l3: 0, snow: 0, happy: 0 },
+  cam: { yaw: PI, pitch: 0.3, dist: 5.4, d: 5.4, side: 0, tx: START[0], ty: 1, tz: START[1], pos: [0, 3, 14], tgt: [0, 1, 0], fix: null, blend: 0, auto: 0, fov: 0.82 },
   ball: null, stack: [], shots: [], items: [], houses: [], pending: null, light: 0,
 };
 const K = G.kid, D = G.dog, C = G.cam;
@@ -33,8 +33,8 @@ export function initGame(gl, world) {
   ITEMS.forEach(([type, x, z], i) => G.items.push({ type, x, z, y: groundY(x, z), st: 0, t: 0, i, px: x, py: 0, pz: z, m: m4() }));
   K.y = groundY(K.x, K.z); D.y = groundY(D.x, D.z);
   // paper flakes: the first NA drift down for ever, the rest are spare for snowball bursts
-  NA = GL.low ? 150 : 270;
-  flakes = Array.from({ length: 460 }, (_, i) => ({ x: R.r(-13, 13), y: R.r(0, 13), z: R.r(-13, 13), vx: 0, vy: -R.r(0.35, 0.8), vz: 0, a: R() * 7, b: R() * 7, c: R() * 7, wa: R.r(-1.6, 1.6), wb: R.r(-2.2, 2.2), s: R.r(0.045, 0.1) * (R() < 0.08 ? 1.7 : 1), k: R(), life: i < NA ? 1e9 : 0, ph: R() * 7 }));
+  NA = GL.low ? 190 : 320;
+  flakes = Array.from({ length: 460 }, (_, i) => ({ x: R.r(-9, 9), y: R.r(0, 10), z: R.r(-9, 9), vx: 0, vy: -R.r(0.3, 0.7), vz: 0, a: R() * 7, b: R() * 7, c: R() * 7, wa: R.r(-1.2, 1.2), wb: R.r(-1.6, 1.6), s: R.r(0.06, 0.12) * (R() < 0.1 ? 1.6 : 1), k: R(), life: i < NA ? 1e9 : 0, ph: R() * 7 }));
   for (let i = 0; i < 20; i++) birds.push({ a: R() * TAU, r: R.r(9, 20), h: R.r(6, 11), sp: R.r(0.28, 0.42) * (i % 2 ? 1 : -1), ph: R() * 7, d: i * 0.22 });
   // the walk out from the yellow house this morning, already pressed into the snow
   const path = [[-1.7, -12.3], [-1.3, -10.5], [-0.2, -6.5], [2.4, -1.5], [3.1, 4], [START[0], START[1]]];
@@ -50,7 +50,7 @@ export function initGame(gl, world) {
   }
 }
 
-const say = (s, t = 6) => { if (G.hint != s) { G.hint = s; G.hintT = t; } };
+const say = (s, t = 6, id = '') => { if (G.hint != s) { G.hint = s; G.hintT = t; G.hintId = id; } };
 const fwdOf = (h) => [sin(h), cos(h)];
 
 // ---------------------------------------------------------------- kid
@@ -65,7 +65,6 @@ function updateKid(dt) {
   let turn = 0;
   if (inp > 0.08) {
     const want = atan2(ix, iz), dh = adiff(K.h, want);
-    if (grab && cos(dh) < -0.25) b.grab = false;     // pulled the stick back: let go of the snowball
     const mx = (grab ? 2.8 : 13) * dt;
     turn = clamp(dh, -mx, mx); K.h += turn;
     K.idle = 0;
@@ -92,20 +91,21 @@ function updateKid(dt) {
     const side = now & 1 ? 1 : -1, q = kidFoot(K, side);
     if (!onIce(q[0], q[1])) GL.stamp(q[0], q[1], 0.05, 0.095, K.h, 0.9, 3);
     S.stepSound(ice, 0.55 + amp * 0.45);
-    if (!ice) K.snow = min(1, K.snow + 0.012);
+    if (!ice) K.snow = min(0.45, K.snow + 0.009);
   }
   const sw = sin(K.ph) * 0.85 * amp;
   K.lL = damp(K.lL, -sw, 20, dt); K.lR = damp(K.lR, sw, 20, dt);
-  K.bob = abs(cos(K.ph)) * 0.045 * amp;
+  K.bob = abs(cos(K.ph)) * 0.07 * amp;
   K.lean = damp(K.lean, amp * 0.13 + (grab ? 0.22 : 0), 8, dt);
-  K.roll = damp(K.roll, clamp(-turn / max(dt, 1e-4) * 0.035, -0.22, 0.22) * amp, 7, dt);
+  K.roll = damp(K.roll, clamp(-turn / max(dt, 1e-4) * 0.035, -0.22, 0.22) * amp, 7, dt) + sin(K.ph) * 0.012 * amp;
+  const tw = sin(K.ph) * 0.2 * amp * (grab ? 0.3 : 1);
   K.breath = sin(G.t * 2.1) * 0.012 * (1 - amp);
-  K.hy = damp(K.hy, clamp(turn / max(dt, 1e-4) * 0.09, -0.6, 0.6) + (K.idle > 2.5 ? sin(G.t * 0.7) * 0.5 : 0), 5, dt);
-  K.hx = damp(K.hx, K.cheer > 0 ? -0.3 : K.bob * 1.2, 8, dt);
+  K.hy = damp(K.hy, clamp(turn / max(dt, 1e-4) * 0.09, -0.6, 0.6) + (K.idle > 2.5 ? sin(G.t * 0.7) * 0.5 : 0), 5, dt) - tw * 0.06;
+  K.hx = damp(K.hx, K.cheer > 0 ? -0.3 : 0.05 * amp - cos(K.ph * 2) * 0.06 * amp, 12, dt);
   // arms: swing, or reach forward to push, or throw, or cheer
-  let aL = sw * 0.9, aR = -sw * 0.9, out = 0;
+  let aL = sw * 1.2, aR = -sw * 1.2, out = 0;
   if (grab) { aL = aR = -1.25 + sin(K.ph * 2) * 0.06; }
-  if (K.thr > 0) { K.thr -= dt; const u = 1 - K.thr / 0.34; aR = u < 0.35 ? lerp(0, 2.3, u / 0.35) : lerp(2.3, -1.7, sstep(0.35, 0.7, u)); K.twist = sin(u * PI) * -0.35; } else K.twist = damp(K.twist, 0, 10, dt);
+  if (K.thr > 0) { K.thr -= dt; const u = 1 - K.thr / 0.34; aR = u < 0.35 ? lerp(0, 2.3, u / 0.35) : lerp(2.3, -1.7, sstep(0.35, 0.7, u)); K.twist = sin(u * PI) * -0.35; } else K.twist = damp(K.twist, tw, 14, dt);
   if (K.cheer > 0) { K.cheer -= dt; aL = aR = -2.7 + sin(G.t * 14) * 0.15; out = 0.35; if (K.jump <= 0 && K.cheer > 0.3) K.jv = 2.6; }
   K.aL = damp(K.aL, aL, 16, dt); K.aR = damp(K.aR, aR, K.thr > 0 ? 40 : 16, dt); K.aOut = damp(K.aOut, out, 10, dt);
   K.jump = max(0, K.jump + K.jv * dt); K.jv = K.jump > 0 ? K.jv - 12 * dt : 0;
@@ -115,8 +115,9 @@ function updateKid(dt) {
   K.sw = damp(K.sw, clamp(turn / max(dt, 1e-4) * 0.12, -0.7, 0.7) + sin(G.t * 1.7) * 0.06, 4, dt);
 
   if (!play) return;
-  // pack a new snowball
-  if (In.act && G.placed < 3 && !(b && b.grab) && K.thr <= 0) {
+  // the same button lets go of the snowball you are holding, or packs a new one
+  if (In.act && grab && G.ball) { G.ball.grab = false; K.x -= f[0] * 0.25; K.z -= f[1] * 0.25; }
+  else if (In.act && G.placed < 3 && K.thr <= 0) {
     if (G.ball) burstAt(G.ball.x, groundY(G.ball.x, G.ball.z) + G.ball.r, G.ball.z, 10, 0.6);
     G.ball = { x: K.x + f[0] * 0.42, z: K.z + f[1] * 0.42, r: 0.13, rot: m4(), grab: false, ready: false, tier: G.placed, pop: 0, tr: 0 };
     G.made++; K.cheer = 0; K.thr = 0.2; S.puffSound(0.5); S.chime(84, 0.08);
@@ -157,7 +158,7 @@ function spin(m, ax, az, ang) {
   mul(m, r, m);
 }
 function pushBall(b, f, dt) {
-  const ox = b.x, oz = b.z, off = b.r + 0.26, p = [K.x + f[0] * off, K.z + f[1] * off];
+  const ox = b.x, oz = b.z, off = b.r + 0.36, p = [K.x + f[0] * off, K.z + f[1] * off];
   // the ball cannot go through things: if it is stopped, so are you
   if (collide(p, b.r * 0.8)) { K.x = p[0] - f[0] * off; K.z = p[1] - f[1] * off; K.vx *= 0.5; K.vz *= 0.5; }
   // at the snowman
@@ -201,8 +202,11 @@ function updateDog(dt) {
   let sp = 0;
   if (d > (D.st == 1 ? 0.25 : D.v > 0.2 ? 0.25 : 0.9)) { sp = min(top, d * 3.2 + 0.4); D.h += clamp(adiff(D.h, atan2(dx, dz)), -9 * dt, 9 * dt); D.idle = 0; } else D.idle += dt;
   D.v = damp(D.v, sp, 8, dt);
-  const f = fwdOf(D.h), p = [D.x + f[0] * D.v * dt, D.z + f[1] * D.v * dt];
-  collide(p, 0.18);
+  const f = fwdOf(D.h), p = [D.x + f[0] * D.v * dt, D.z + f[1] * D.v * dt], want = D.v * dt;
+  if (D.hop > 0) D.hop -= dt; else collide(p, 0.18);
+  // blocked by a fence or a tree? take a run and hop over it
+  D.stuck = sp > 1 && hypot(p[0] - D.x, p[1] - D.z) < want * 0.4 ? D.stuck + dt : 0;
+  if (D.stuck > 0.5 && D.jump <= 0) { D.hop = 0.55; D.jv = 3.4; D.stuck = 0; D.v = 3; }
   // keep off the kid's feet and out of the snowman
   for (const [ox, oz, rr] of [[K.x, K.z, 0.42], [0, 0, G.stack.length ? 0.6 : 0], [G.ball ? G.ball.x : 99, G.ball ? G.ball.z : 99, G.ball ? G.ball.r + 0.2 : 0]]) {
     const ax = p[0] - ox, az = p[1] - oz, l = hypot(ax, az); if (l < rr) { p[0] = ox + (ax / (l || 1)) * rr; p[1] = oz + (az / (l || 1)) * rr; }
@@ -215,7 +219,7 @@ function updateDog(dt) {
     const s = was & 1 ? 1 : -1;
     GL.stamp(D.x + s * 0.07 * cos(D.h) + f[0] * 0.15, D.z - s * 0.07 * sin(D.h) + f[1] * 0.15, 0.03, 0.034, 0, 0.62);
     GL.stamp(D.x - s * 0.07 * cos(D.h) - f[0] * 0.16, D.z + s * 0.07 * sin(D.h) - f[1] * 0.16, 0.03, 0.034, 0, 0.62);
-    D.snow = min(1, D.snow + 0.01);
+    D.snow = min(0.5, D.snow + 0.008);
   }
   const run = sstep(3.6, 5, D.v), a = sin(D.ph) * 0.8 * amp, g = sin(D.ph * 0.5) * 1.0 * amp;
   // trot uses diagonal pairs; flat out it bounds with the front pair then the back pair
@@ -241,7 +245,7 @@ function burstAt(x, y, z, n, pw) {
     const p = flakes[i];
     if (p.life > 0) continue;
     const a = R() * TAU, u = R.r(0.3, 1), sp = R.r(1.2, 3.6) * pw;
-    Object.assign(p, { x, y, z, vx: cos(a) * sp * (1 - u * 0.5), vy: u * sp * 1.3 + 0.6, vz: sin(a) * sp * (1 - u * 0.5), life: R.r(1.3, 2.4), s: R.r(0.035, 0.085), wa: R.r(-9, 9), wb: R.r(-9, 9) });
+    Object.assign(p, { x, y, z, vx: cos(a) * sp * (1 - u * 0.5), vy: u * sp * 1.3 + 0.6 * pw, vz: sin(a) * sp * (1 - u * 0.5), life: R.r(1.5, 2.8) * min(1, pw + 0.5), s: R.r(0.06, 0.13) * min(1, pw + 0.35), wa: R.r(-9, 9), wb: R.r(-9, 9) });
     c++;
   }
 }
@@ -249,9 +253,10 @@ function updateShots(dt) {
   for (let i = G.shots.length - 1; i >= 0; i--) {
     const s = G.shots[i];
     s.vy -= 13 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.a += dt * 9;
+    if (R() < dt * 34) burstAt(s.x, s.y, s.z, 1, 0.12);      // a few flakes shed in flight
     const gy = groundY(s.x, s.z), snowman = G.stack.length && hypot(s.x, s.z) < 0.5 && s.y < 1.9;
     if (s.y < gy + 0.06 || snowman || (s.y < 3.2 && inHouse(s.x, s.z)) || hypot(s.x, s.z) > 40) {
-      burstAt(s.x, max(s.y, gy + 0.1), s.z, 18, 1);
+      burstAt(s.x, max(s.y, gy + 0.15), s.z, 30, 1.15);
       if (s.y < gy + 0.2 && !onIce(s.x, s.z)) GL.stamp(s.x, s.z, 0.26, 0.26, 0, 0.5);
       S.puffSound(clamp(1.3 - hypot(s.x - K.x, s.z - K.z) * 0.06, 0.3, 1));
       // the dog pounces if it got there in time
@@ -309,19 +314,23 @@ function updateItems(dt) {
 
 // ---------------------------------------------------------------- camera
 function updateCam(dt, asp) {
-  const tall = asp < 0.9;
-  C.fov = tall ? 1.12 : 0.82;
-  if (C.fix) { C.pos = C.fix[0]; C.tgt = C.fix[1]; setCam(C.pos, C.tgt, C.fix[2] || C.fov, asp, GL.low ? 1024 : 2048); return; }
-  const play = G.stage == 'play' || G.stage == 'free';
+  const tall = asp < 0.9, shs = GL.low ? 1024 : 2048;
+  C.fov = tall ? 1.05 : 0.82;
+  if (C.fix) { C.pos = C.fix[0]; C.tgt = C.fix[1]; setCam(C.pos, C.tgt, C.fix[2] || C.fov, asp, shs); return; }
+  const play = G.stage == 'play' || G.stage == 'free', grab = G.ball && G.ball.grab;
   if (play) {
     if (In.lx || In.ly) { C.yaw -= In.lx * 0.0055; C.pitch = clamp(C.pitch + In.ly * 0.004, 0.06, 1.05); C.auto = 2.5; }
     C.dist = clamp(C.dist + In.zoom * 0.5, 3.2, 8.5);
     // left alone, the camera drifts round to look where you are going
     if ((C.auto -= dt) < 0 && K.v > 0.8) { const d = adiff(C.yaw, K.h); if (abs(d) < 2.3) C.yaw += d * dt * 0.7; }
   }
-  const want = C.dist * (tall ? 1.25 : 1);
-  C.tx = damp(C.tx, K.x + K.vx * 0.2, 7, dt); C.tz = damp(C.tz, K.z + K.vz * 0.2, 7, dt); C.ty = damp(C.ty, K.y + 0.95, 6, dt);
-  const dir = [sin(C.yaw) * cos(C.pitch), -sin(C.pitch), cos(C.yaw) * cos(C.pitch)];
+  // while you roll a snowball the camera swings out over one shoulder and looks down a little,
+  // so the ball is beside you on screen instead of hidden behind you
+  C.side = damp(C.side, grab ? 0.66 : 0, 2.2, dt);
+  const want = C.dist * (tall ? 1.3 : 1), yaw = C.yaw + C.side, pitch = min(1.05, C.pitch + C.side * 0.3);
+  // aim a little above the kid: more of the town in frame and less empty snow, most of all on a tall phone screen
+  C.tx = damp(C.tx, K.x + K.vx * 0.2, 7, dt); C.tz = damp(C.tz, K.z + K.vz * 0.2, 7, dt); C.ty = damp(C.ty, K.y + (tall ? 1.9 : 1.25), 6, dt);
+  const dir = [sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch)];
   // pull the camera in rather than let it pass through a house
   let free = want;
   for (let i = 1; i <= 10; i++) { const d = (want * i) / 10; if (inHouse(C.tx - dir[0] * d, C.tz - dir[2] * d, 0.35) && C.ty - dir[1] * d < 4.6) { free = max(1.2, d - want / 10); break; } }
@@ -329,18 +338,25 @@ function updateCam(dt, asp) {
   let px = C.tx - dir[0] * C.d, py = C.ty - dir[1] * C.d, pz = C.tz - dir[2] * C.d;
   py = max(py, H(px, pz) + 0.45);
   let pos = [px, py, pz], tgt = [C.tx, C.ty, C.tz];
-  // title and ending use a slow orbit round the green; blend in and out of it
+  // the title and the ending have their own slow cameras; blend in and out of them
   const cine = G.stage == 'title' ? 1 : G.stage == 'ending' ? sstep(0.5, 3.5, G.endT) : 0;
   C.blend = damp(C.blend, cine, G.stage == 'play' ? 2.2 : 3, dt);
   if (C.blend > 0.002) {
-    const e = G.stage == 'ending' || G.stage == 'free', a = e ? 2.42 + sin(G.endT * 0.09) * 0.2 - 0.12 : PI + 0.12 + sin(G.t * 0.11) * 0.2, r = e ? 6.6 + G.endT * 0.07 : 15, h = e ? 1.5 : 3.6;
-    const cp = [-sin(a) * r + (e ? 0 : 1), 0, -cos(a) * r - (e ? 0 : 3)];
-    cp[1] = max(H(cp[0], cp[2]) + h, h);
-    const ct = e ? [0.9, 1.45, -1.2] : [0, 1.3, -4], u = sstep(0, 1, C.blend);
+    let cp, ct;
+    if (G.stage == 'title') {
+      const a = PI + 0.12 + sin(G.t * 0.11) * 0.2;
+      cp = [1 - sin(a) * 15, 0, -3 - cos(a) * 15]; cp[1] = H(cp[0], cp[2]) + 3.6; ct = [0, 1.3, -4];
+    } else {
+      // the ending looks past the snowman along the line the sun rises on, so it comes up over the hill behind him
+      const sx = sin(SUNAZ), sz = cos(SUNAZ), back = (tall ? 12 : 9.2) + G.endT * 0.05, lat = (tall ? 0.4 : 2.8) + sin(G.endT * 0.08) * 0.5;
+      cp = [-sx * back - sz * lat, 0, -sz * back + sx * lat]; cp[1] = H(cp[0], cp[2]) + (tall ? 2.1 : 1.6);
+      ct = tall ? [HILL[0] - 4, 3.6, HILL[1] + 1] : [9, 2.6, -6.5];
+    }
+    const u = sstep(0, 1, C.blend);
     pos = pos.map((v, i) => lerp(v, cp[i], u)); tgt = tgt.map((v, i) => lerp(v, ct[i], u));
   }
   C.pos = pos; C.tgt = tgt;
-  setCam(pos, tgt, C.fov, asp, GL.low ? 1024 : 2048);
+  setCam(pos, tgt, C.fov, asp, shs);
 }
 
 // ---------------------------------------------------------------- one frame
@@ -356,11 +372,13 @@ export function update(dt, asp) {
   for (const s of G.stack) s.t += dt;
 
   // the opening hints, one small thing at a time
+  const id = G.hintId;
+  if ((id == 'walk' && G.moved > 2.5) || (id == 'pack' && G.made) || (id == 'roll' && b && b.grab) || (id == 'throw' && G.thrown)) { G.hint = ''; G.hintT = 0; }
   if (G.stage == 'play' && G.hintT <= 0) {
-    if (G.moved < 2.5) say(In.touch ? 'left thumb to walk, drag anywhere else to look around' : 'WASD to walk, drag the mouse to look around', 9);
-    else if (!G.thrown && G.t > 14 && G.made) say(In.touch ? 'tap anywhere to throw a snowball' : 'click anywhere to throw a snowball', 6);
-    else if (!G.made) say(In.touch ? 'tap the snowball button to pack a snowball' : 'press E to pack a snowball', 9);
-    else if (b && !b.ready && b.r < 0.2 && !b.grab) say('walk into it and keep going. it grows as it rolls', 7);
+    if (G.moved < 2.5) say(In.touch ? 'left thumb walks, drag to look' : 'WASD to walk, drag the mouse to look around', 40, 'walk');
+    else if (!G.made) say(In.touch ? 'tap pack to make a snowball' : 'press E to pack a snowball', 40, 'pack');
+    else if (b && !b.ready && b.r < 0.2 && !b.grab) say('walk into it to roll it. it grows', 30, 'roll');
+    else if (!G.thrown && G.placed) say(In.touch ? 'tap anywhere to throw a snowball' : 'click anywhere to throw a snowball', 8, 'throw');
     else if (G.placed == 3 && carried && hypot(K.x, K.z) > 4) say('bring what you found back to the snowman', 6);
   }
   // ending: the town wakes up
@@ -387,18 +405,18 @@ export function draw() {
   GL.add(W.pond, I, 4, 0);
   // light: lamp, lit houses, and a warm flash when something good happens
   const lp = W.lampPos, pl = E.pl, pc = E.pc, setL = (i, p, k, r, g, b) => { pl.set([p[0], p[1], p[2], k], i * 4); pc.set([r, g, b], i * 3); };
-  const night = 1 - E.dawn * 0.75;
-  setL(0, lp, 1.5 * night, 1, 0.72, 0.38);
+  const night = 1 - E.dawn * 0.7;
+  setL(0, lp, 2.1 * night, 1, 0.66, 0.3);
   GL.add(W.lamp, I, 0, 0, 1);
-  GL.halo(lp[0], lp[1], lp[2], 1.3, 0.34 * night, 0.22 * night, 0.08 * night, 2.4);
+  GL.halo(lp[0], lp[1], lp[2], 1.5, 0.5 * night, 0.3 * night, 0.08 * night, 2.2);
   G.houses.forEach((h, i) => {
     GL.add(h.gm, I, 0, 0, h.glow);
-    setL(1 + i, h.light, h.glow * 1.25 * night, 1, 0.7, 0.36);
-    if (h.glow > 0.01) for (const w of h.wins) GL.halo(w[0], w[1], w[2], 1.1, 0.34 * h.glow * night, 0.22 * h.glow * night, 0.08 * h.glow * night, 2.4);
+    setL(1 + i, h.light, h.glow * 2.3 * night, 1, 0.62, 0.26);
+    if (h.glow > 0.01) for (const w of h.wins) GL.halo(w[0], w[1], w[2], 1.25, 0.5 * h.glow * night, 0.27 * h.glow * night, 0.06 * h.glow * night, 2.2);
   });
   setL(5, [K.x, K.y + 1.4, K.z], G.light * 0.9, 1, 0.8, 0.5);
   // the sun itself, once it clears the hill
-  if (E.dawn > 0.05) { const s = E.disc, c = E.cam, k = E.dawn; GL.halo(c[0] + s[0] * 300, c[1] + s[1] * 300, c[2] + s[2] * 300, 170, 0.22 * k, 0.13 * k, 0.05 * k, 1.6); }
+  if (E.dawn > 0.05) { const s = E.disc, c = E.cam, k = E.dawn; GL.halo(c[0] + s[0] * 300, c[1] + s[1] * 300, c[2] + s[2] * 300, 120, 0.2 * k, 0.11 * k, 0.03 * k, 2); }
 
   drawKid(GL, K);
   drawDog(GL, D);
@@ -421,7 +439,7 @@ export function draw() {
     GL.add(MS[it.type], it.m);
     if (it.st == 0) { const k = 0.5 + sin(G.t * 3 + it.i * 2) * 0.3; GL.halo(it.x, it.y + 0.35, it.z, 0.75, 0.3 * k, 0.24 * k, 0.1 * k, 2); }
   }
-  for (const s of G.shots) GL.add(MS.pellet, trs(s.m || (s.m = m4()), s.x, s.y, s.z, s.a, s.a * 0.7, 0, 0.085));
+  for (const s of G.shots) GL.add(MS.pellet, trs(s.m || (s.m = m4()), s.x, s.y, s.z, s.a, s.a * 0.7, 0, 0.125));
 
   // paper flakes
   const fb = MS.flakes, fd = fb.d, cx = C.tgt[0] + E.fwd[0] * 5, cz = C.tgt[2] + E.fwd[2] * 5, dt = G.dt;
@@ -432,10 +450,10 @@ export function draw() {
     if (i < NA) {
       // drifting snow wraps round a box that follows the camera
       p.x += (sin(G.t * 0.7 + p.ph) * 0.25 + 0.12) * dt; p.y += p.vy * dt; p.z += cos(G.t * 0.5 + p.ph * 1.3) * 0.2 * dt;
-      if (p.x - cx > 13) p.x -= 26; if (p.x - cx < -13) p.x += 26; if (p.z - cz > 13) p.z -= 26; if (p.z - cz < -13) p.z += 26;
-      if (p.y < -0.5) p.y += 13.5;
+      if (p.x - cx > 9) p.x -= 18; if (p.x - cx < -9) p.x += 18; if (p.z - cz > 9) p.z -= 18; if (p.z - cz < -9) p.z += 18;
+      if (p.y < C.tgt[1] - 2.5) p.y += 10; if (p.y > C.tgt[1] + 7.5) p.y -= 10;
     } else {
-      p.life -= dt; p.vy -= 5.5 * dt; const k = 1 - 2.2 * dt;
+      p.life -= dt; p.vy -= 4.2 * dt; const k = 1 - 2.2 * dt;
       p.vx *= k; p.vz *= k; p.vy *= 1 - 1.4 * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       const gy = groundY(p.x, p.z) + 0.02; if (p.y < gy) { p.y = gy; p.vx = p.vz = p.wa = p.wb = 0; p.b = PI / 2; }

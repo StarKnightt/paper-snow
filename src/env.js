@@ -6,13 +6,13 @@ import { SUNAZ } from './world.js';
 const D = PI / 180;
 // [before sunrise, sun up], linear light
 const K = {
-  sunC: [[0.98, 0.7, 0.64], [2.7, 1.8, 0.98]],
-  skyC: [[0.34, 0.43, 0.72], [0.4, 0.5, 0.78]],
-  gndC: [[0.2, 0.21, 0.31], [0.36, 0.29, 0.27]],
-  fogC: [[0.7, 0.65, 0.82], [0.95, 0.74, 0.6]],
-  skyA: [[0.24, 0.38, 0.74], [0.27, 0.48, 0.86]],
-  skyB: [[0.9, 0.62, 0.68], [0.95, 0.7, 0.5]],
-  sunG: [[0.75, 0.36, 0.16], [1.0, 0.62, 0.26]],
+  sunC: [[0.36, 0.23, 0.28], [2.0, 1.25, 0.62]],
+  skyC: [[0.13, 0.2, 0.47], [0.34, 0.46, 0.8]],
+  gndC: [[0.07, 0.09, 0.19], [0.34, 0.27, 0.26]],
+  fogC: [[0.3, 0.32, 0.58], [0.82, 0.62, 0.56]],
+  skyA: [[0.07, 0.14, 0.4], [0.2, 0.42, 0.85]],
+  skyB: [[0.72, 0.36, 0.42], [0.86, 0.56, 0.42]],
+  sunG: [[1.0, 0.42, 0.1], [0.85, 0.46, 0.14]],
 };
 export const E = {
   vp: m4(), sv: m4(), inv: m4(), cam: [0, 0, 0], sun: [0, 1, 0], disc: [0, 1, 0], right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, -1],
@@ -21,10 +21,10 @@ export const E = {
 export function setDawn(t) {
   E.dawn = t;
   for (const k in K) E[k] = K[k][0].map((a, i) => lerp(a, K[k][1][i], t));
-  const el = lerp(25, 17, t) * D, de = lerp(-7, 16, t) * D;
+  const el = lerp(25, 14, t) * D, de = lerp(-7, 10.5, t) * D;
   E.sun = [cos(el) * sin(SUNAZ), sin(el), cos(el) * cos(SUNAZ)];
   E.disc = [cos(de) * sin(SUNAZ), sin(de), cos(de) * cos(SUNAZ)];
-  E.fog = lerp(0.0095, 0.0085, t); E.exp = lerp(0.9, 0.74, t); E.rim = t * 0.5;
+  E.fog = lerp(0.0105, 0.0085, t); E.exp = lerp(1.0, 0.74, t); E.rim = t * 0.5;
 }
 
 const V = m4(), P = m4(), LV = m4(), LP = m4();

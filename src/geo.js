@@ -67,7 +67,7 @@ export class Geo {
   tri(a, b, c, na, nb, nc, ca, cb, cc) { this.v(a, na, 9, ca); this.v(b, nb, 9, cb); this.v(c, nc, 9, cc); }
   quad(a, b, c, d, col, edge) { return this.poly([a, b, c, d], col, edge); }
   // folded box; skip is a string of faces to leave out: x X y Y z Z (lower case = negative side)
-  box(x0, y0, z0, x1, y1, z1, col, skip = '', edge = -1) {
+  box(x0, y0, z0, x1, y1, z1, col, skip = '', edge = 0) {
     const f = (k, a, b, c, d) => { if (!skip.includes(k)) this.poly([a, b, c, d], typeof col == 'object' ? col[k] ?? col.o : col, edge); };
     f('z', [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]);
     f('Z', [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
@@ -78,7 +78,7 @@ export class Geo {
     return this;
   }
   // rolled or pleated tube / cone standing on y0. pleat < 1 pulls every other corner in, like a folded paper fan
-  tube(r0, r1, y0, y1, n, col, pleat = 1, cap = 0, edge = -1) {
+  tube(r0, r1, y0, y1, n, col, pleat = 1, cap = 0, edge = 0) {
     const m = pleat == 1 ? n : n * 2, ring = (r, y) => Array.from({ length: m }, (_, i) => {
       const a = (i / m) * TAU, k = r * (i & 1 && pleat != 1 ? pleat : 1);
       return [sin(a) * k, y, cos(a) * k];

@@ -16,7 +16,7 @@ export function makeActors(GL) {
   // ---- the kid. Parts are built around their pivots (hips, neck, shoulder, hip joint)
   MS.body = mk(21, (g) => {
     g.tube(0.215, 0.14, -0.05, 0.37, 9, TEAL, 0.93);                 // coat, slightly pleated
-    g.tube(0.225, 0.22, -0.07, -0.01, 9, shade(TEAL, 0.8), 0.93);    // hem
+    g.tube(0.225, 0.22, -0.07, -0.01, 9, shade(TEAL, 0.8), 0.93, 0, 1);    // hem
     g.tube(0.16, 0.17, 0.33, 0.43, 8, RED, 1, 1);                    // scarf wrapped round the neck
     g.box(-0.05, 0.3, 0.13, 0.05, 0.4, 0.2, shade(RED, 0.93));       // the knot
     for (const y of [0.08, 0.2]) g.push().move(0, y, 0.198 - y * 0.17, 0, -0.18).disc(0.022, 6, CREAM).pop();

@@ -1,6 +1,6 @@
 // All sound is made here from oscillators and noise: wind, crunchy steps, the dog, and a music box
 // whose arrangement fills in as the snowman is built.
-let ac, out, wet, noiseBuf, windG, windF, next = 0, step = 0, muted = false, endT = 0;
+let ac, out, wet, noiseBuf, windG, windF, meter, next = 0, step = 0, muted = false, endT = 0;
 export const A = { level: 0, on: false };
 
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -21,6 +21,8 @@ export function startAudio() {
   out = ac.createGain(); out.gain.value = muted ? 0 : 0.9;
   const comp = ac.createDynamicsCompressor();
   out.connect(comp).connect(ac.destination);
+  meter = ac.createAnalyser(); meter.fftSize = 2048; comp.connect(meter);
+  ac.onstatechange = () => { next = ac.currentTime + 0.25; };
   // a small room, built from decaying noise
   const len = ac.sampleRate * 2.2, ir = ac.createBuffer(2, len, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3.2; }
@@ -42,6 +44,9 @@ export function startAudio() {
 }
 export function setMuted(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : 0.9, ac.currentTime, 0.05); }
 export const isMuted = () => muted;
+// loudest sample right now (0..1), for the play-test to prove sound is really coming out and not clipping
+export function level() { if (!meter) return 0; const d = new Float32Array(2048); meter.getFloatTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); return m; }
+export const audioState = () => (ac ? ac.state : 'none');
 export function pauseAudio(p) { if (ac) { p ? ac.suspend() : ac.resume(); next = ac.currentTime + 0.3; } }
 
 // one music-box tooth: a pure tone with a bright ping that dies quickly
