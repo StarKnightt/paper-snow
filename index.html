@@ -117,5 +117,52 @@ precision highp float;void main(){}`),u=s(Ne,Ie),d=e.FLOAT,x=e.ARRAY_BUFFER,y=e.
 <div id="fade"></div>
 <div id="joy"><i></i></div>
 <div id="card"><div class="cut"><div class="lock sm">${Wt("PAPER")}${Wt("SNOW")}</div><p class="gm">good morning.</p><p>the whole town is awake.</p><div class="row"><button id="keep">keep playing</button><button id="again">start over</button></div></div></div>`,document.body.appendChild(e);for(let n of e.querySelectorAll(".cut"))n.style.clipPath=m1();go=["nohud","thumb"].filter(n=>document.body.classList.contains(n)).map(n=>" "+n).join(""),D0("#snd").onclick=n=>{n.stopPropagation(),ge.mute()},D0("#keep").onclick=()=>ge.keep(),D0("#again").onclick=()=>location.reload(),D0("#act").addEventListener("pointerdown",n=>{n.preventDefault(),n.stopPropagation(),g.act=1}),eo(D0("#thr"));for(let n of e.querySelectorAll("button"))n.addEventListener("pointerdown",a=>a.stopPropagation())}function Ao(t){let o=document.body,e=e0.items.map(u=>u.st>0?u.st==3?2:1:0);e0.fadeA!=zo&&(D0("#fade").style.opacity=zo=e0.fadeA);let n=e0.stage=="play"||e0.stage=="free",a=!g.touch&&n&&(!g.locked||performance.now()-g.lockT<4500),s=[e0.stage,e0.placed,e,e0.hint,e0.card,g.touch,t,e0.ball?e0.ball.ready:0,e0.ball?e0.ball.grab:0,g.locked,a,e0.in,e0.sled.on,e0.near,g.aim].join("|");if(g.joy){let u=D0("#joy");u.style.cssText=`display:block;left:${g.joy.x}px;top:${g.joy.y}px`,u.firstChild.style.transform=`translate(${g.joy.dx}px,${g.joy.dy}px)`}else D0("#joy").style.display&&(D0("#joy").style.display="");if(s==wo)return;wo=s,e0.card&&document.pointerLockElement&&document.exitPointerLock(),o.className=`${e0.stage}${g.touch?" touch":""}${e0.card?" card":""}${t?" muted":""}${g.locked?" locked":""}${a?" lh":""}${e0.in?" in":""}${e0.sled.on?" sled":""}${g.aim?" aim":""}${go}`,D0(".go span").textContent=g.touch?"tap to play":"click to play",document.querySelectorAll("#bar i").forEach((u,d)=>{u.className=d<3?d<e0.placed?"done":d==e0.placed&&e0.ball&&e0.ball.ready?"have":"":["","have","done"][e[d-3]]});let f=D0("#hint");e0.hint?(f.firstChild.textContent=e0.hint,f.className="on"):f.className="",D0("#act").disabled=e0.placed>2&&!e0.near&&!e0.sled.on,D0("#act b").textContent=e0.sled.on?"hop off":e0.near?"ride":e0.ball&&e0.ball.grab?"let go":"pack"}var _0=new URLSearchParams(location.search),U0=document.getElementById("c"),x1=matchMedia("(pointer:coarse)").matches||_0.has("low"),st=_e(U0,x1);_0.has("debug")&&console.log("[gpu]",st.gpu);var y1=Ue(st);Ke(st);J0(0);yo(st,y1);_0.get("hud")=="0"&&document.body.classList.add("nohud");_0.has("thumb")&&document.body.classList.add("thumb");var Mt=y0(devicePixelRatio||1,2),$t=0;function Kt(){let t=Math.round(innerWidth*Mt),o=Math.round(innerHeight*Mt);(U0.width!=t||U0.height!=o)&&(U0.width=t,U0.height=o)}addEventListener("resize",Kt);Kt();var ko=()=>{Vt(),i.stage=="title"&&(i.stage="play")};oo(U0,ko);To(i,{mute:()=>jt(!gt()),keep:()=>{i.card=!1,i.stage="free"}});addEventListener("keydown",t=>{t.code=="KeyM"&&jt(!gt())});document.addEventListener("visibilitychange",()=>{ie(document.hidden),Gt=0});document.addEventListener("pointerdown",()=>{g.any||(g.any=1,ko())});for(let t of["pointerup","touchend","click","keydown"])document.addEventListener(t,()=>{g.any&&Vt()});var Gt=0;function So(t){requestAnimationFrame(So);let o=Gt?(t-Gt)/1e3:.016;Gt=t;let e=y0(o,.05)*i.ts;o>.024&&o<.2?++$t>50&&Mt>1&&(Mt=n0(1,Mt-.25),$t=0,Kt()):$t=n0(0,$t-2),Kt(),no(),G.t=i.t,be(e,U0.width/U0.height),we(),st.render(G),Ao(gt()),so()}requestAnimationFrame(So);var q0=(t,o,e)=>i0(t,o)+e,Te={hero:[[-6.2,q0(-6.2,5.6,1.35),5.6],[1.2,1.55,-1.6]],wide:[[-2,q0(-2,22,7),22],[0,1,-4]],ground:[[3.5,q0(3.5,6,.9),6],[-3,1.1,-8]],away:[[12,q0(12,-3,1.6),-3],[-8,1,6]],houses:[[-7.2,q0(-7.2,-3.4,1.5),-3.4],[-11,1.6,-9]],pond:[[-1,q0(-1,15,1.4),15],[-9,.3,9]],hill:[[8,q0(8,2,1.6),2],[z0[0],2.6,z0[1]]],motion:[[.5,q0(.5,7.5,.8),7.5],[2.6,.6,9.6]],close:[[1.2,q0(1.2,8.4,.75),8.4],[2.5,.55,9.5]],thumb:[[-4.7,q0(-4.7,4.3,.92),4.3],[4.6,2,-5],.84]};window.__worldTaste={ready:new Promise(t=>requestAnimationFrame(()=>requestAnimationFrame(t))),cameras:["hero","wide","ground","away","motion"],setCamera(t){i.cam.fix=Te[t]||null,Te[t]&&i.stage=="title"&&(i.stage="play")},setTimeScale(t){i.ts=t},setDawn:J0};window.__ps={G:i,In:g,skipTo:ze,E:G,S:qt,groundY:a0,bench(t=120){let o=performance.now();for(let e=0;e<t;e++)be(.016,U0.width/U0.height),we(),st.render(G),st.gl.finish();return(performance.now()-o)/t}};_0.get("at")?ze(_0.get("at")):_0.get("hud")=="0"&&!_0.has("title")&&(i.stage="play");_0.get("dawn")&&J0(+_0.get("dawn"));Te[_0.get("cam")]&&window.__worldTaste.setCamera(_0.get("cam"));})();</script>
+
+<!-- star-toast: asks once, after 2 minutes of play, for a GitHub star -->
+<script>
+(function () {
+  var REPO = "https://github.com/StarKnightt/paper-snow";
+  var KEY = "starToast:paper-snow";
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get("hud") === "0" || q.has("record") || q.has("nostar")) return;
+    if (localStorage.getItem(KEY)) return;
+  } catch (e) {}
+  var waitStart = Date.now();
+  function ready() {
+    return !document.pointerLockElement && !document.fullscreenElement && document.visibilityState === "visible";
+  }
+  function show() {
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    var el = document.createElement("div");
+    el.setAttribute("role", "status");
+    el.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;align-items:center;gap:10px;" +
+      "padding:10px 12px 10px 14px;border-radius:12px;background:rgba(20,20,24,.82);color:#fff;" +
+      "font:500 13px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);" +
+      "backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s;";
+    var txt = document.createElement("span");
+    txt.textContent = "enjoying it? a ⭐ on github helps a lot";
+    var a = document.createElement("a");
+    a.href = REPO; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "star";
+    a.style.cssText = "color:#111;background:#ffd84d;padding:4px 10px;border-radius:8px;text-decoration:none;font-weight:600;";
+    var x = document.createElement("button");
+    x.setAttribute("aria-label", "close");
+    x.textContent = "×";
+    x.style.cssText = "background:none;border:0;color:#bbb;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;";
+    function hide() { el.style.opacity = "0"; el.style.transform = "translateY(10px)"; setTimeout(function () { el.remove(); }, 450); }
+    x.onclick = hide; a.onclick = function () { setTimeout(hide, 300); };
+    el.appendChild(txt); el.appendChild(a); el.appendChild(x);
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.style.opacity = "1"; el.style.transform = "none"; });
+    setTimeout(hide, 15000);
+  }
+  var t = setInterval(function () {
+    if (Date.now() - waitStart < 120000) return;
+    if (!ready()) return;
+    clearInterval(t); show();
+  }, 3000);
+})();
+</script>
 </body>
 </html>
